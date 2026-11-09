@@ -1,4 +1,4 @@
-# SM-migration parameter explorer
+# Heavy-metal migration parameter explorer
 
 > **These parameters are not calibrated to any site. Several have no
 > measurement behind them at all. Substitute your own and see what changes.**
@@ -156,8 +156,8 @@ Until then, cite this repository (and, for the modelling results, the report
 `runs/ENS_robustness_20261002.md`).
 
 Data attribution required by CC-BY-4.0: "VILNIUS TECH, Department of
-Mathematical Modelling -- SM-migration parameter envelope and ensemble
-records". Code: MIT.
+Mathematical Modelling -- Heavy-metal migration parameter envelope and
+ensemble records". Code: MIT.
 
 ## Reproducibility
 

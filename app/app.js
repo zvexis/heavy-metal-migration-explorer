@@ -1,4 +1,4 @@
-/* SM-migration parameter explorer -- application code.
+/* Heavy-metal migration parameter explorer -- application code.
  *
  * Plain browser JavaScript: no framework, no build step, no dependency. The
  * pure maths is deliberately free of DOM references and is exported for the

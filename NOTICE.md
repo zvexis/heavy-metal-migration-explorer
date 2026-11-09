@@ -30,7 +30,7 @@ Only text references to where to obtain and how to build it are included.
 * **Envelope, records and derived data** (`envelope/`, `data/`,
   `runs/anchors/`, `verification/`): CC-BY-4.0, see `LICENSE-DATA`.
   Attribution: "VILNIUS TECH, Department of Mathematical Modelling --
-  SM-migration parameter envelope and ensemble records".
+  Heavy-metal migration parameter envelope and ensemble records".
 
 ## Publication status
 

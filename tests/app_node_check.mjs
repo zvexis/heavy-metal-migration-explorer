@@ -22,7 +22,7 @@
  *
  * The export root defaults to the layout the file lives in: the parent
  * directory of ``tests/`` when this file sits inside the export, otherwise
- * ``../../public/sm-migration-explorer`` when it sits in the working
+ * ``../../public/heavy-metal-migration-explorer`` when it sits in the working
  * repository. No absolute path is ever written here (the leak gate scans this
  * file's text).
  */
@@ -59,7 +59,7 @@ function findRoot(argv) {
   if (argv[2]) candidates.push(resolve(argv[2]));
   candidates.push(resolve(here, '..'));
   candidates.push(resolve(here, '..', '..', '..', 'public',
-                          'sm-migration-explorer'));
+                          'heavy-metal-migration-explorer'));
   for (const c of candidates) {
     if (existsSync(join(c, 'data', 'envelope.json'))) return c;
   }
