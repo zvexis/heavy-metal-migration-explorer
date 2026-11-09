@@ -15,14 +15,17 @@ Only text references to where to obtain and how to build it are included.
   the command in the README. **Binary hashes are compiler-dependent**: the
   study never compares engine binaries as evidence of equality, only engine
   *outputs* on identical inputs. Build your own binary and compare outputs.
-* Why nothing ships: the upstream repository carries an LGPL-3.0 `LICENSE`
-  file, but the Fortran kernel headers carry
-  "COPYRIGHT (c) 2005-9, Jiri Simunek, PC-Progress" with no relicensing
-  notice, and the 4.08 manual states no distribution terms. The kernel's
-  licence status is **UNVERIFIED**, so redistributing it is not something this
-  project does. See the study's `engine/PROVENANCE.md` for the full record.
-  Anyone intending to redistribute the engine must obtain written
-  clarification from the rights holders first.
+* Why nothing ships: the copyright holder states that the source of the direct
+  computational module is covered by the GNU General Public License (GPL-3.0;
+  PC-Progress, HYDRUS-1D Description, section "Source Code",
+  https://www.pc-progress.com/en/Default.aspx?h1d-description, retrieved
+  2026-11-09). The Fortran headers retain a PC-Progress copyright notice, and
+  the 4.08 manual carries only a no-warranty disclaimer. A phydrus mirror of
+  that source ships an LGPL-3.0 `LICENSE` file, which conflicts with the
+  holder's statement and is not relied on here. This repository distributes
+  neither the source nor a binary, so no GPL obligation attaches to it; if you
+  build and redistribute the engine yourself, GPL-3.0 terms apply. See the
+  study's `engine/PROVENANCE.md` for the full record.
 
 ## Licensing of this repository
 

@@ -79,9 +79,10 @@ example `python -m http.server`).
 
 ## Run one point exactly (the engine path)
 
-The engine is **not distributed here**: the HYDRUS-1D kernel's licence status
-is unverified, so no engine code or binary ships (see `NOTICE.md`). You build
-it from the pinned public source, or point the runner at an existing build.
+The engine is **not distributed here**: its source is released by its authors
+under GPL-3.0 (see `NOTICE.md`), and no engine code or binary ships with this
+repository. You build it from the pinned public source, or point the runner at
+an existing build.
 
 1. Install the Python dependencies: `pip install -r requirements.txt`.
 2. Build the engine (Linux/macOS: use `gfortran` the same way).

@@ -126,8 +126,8 @@ BUILD_POINTER = """\
   linux    : engine/Dockerfile        (docker build -t hydrus1d:4.08 engine)
   already built elsewhere: rerun with --engine <path-to-hydrus.exe>
 
-The engine is NOT redistributed here: the HYDRUS-1D kernel's licence status is
-unverified (see engine/PROVENANCE.md). We ship the recipe, not the binary."""
+The engine is NOT redistributed here: its source is GPL-3.0 per its authors
+(see engine/PROVENANCE.md). We ship the recipe, not the binary."""
 
 #: Smoke horizon [d]. The paper's configuration runs to 3650 d; 200 d reaches
 #: the day-182 sampling moment with 18 days of post-pond phase and finishes in
