@@ -1,0 +1,1107 @@
+# =============================================================================
+# SM-migration robustness envelope -- machine-readable transcription of the
+# envelope table APPROVED on 2026-10-02 (plan: i-discussed-with-dainius-
+# wobbly-scott.md, section 1). Every row of that table appears here under
+# `plan_row`; the frozen-by-design list and the exclusion of T_pond = 3650 d
+# (scenario S4) as a NAMED BRANCH are encoded explicitly.
+#
+# WHY THIS FILE LIVES OUTSIDE config/. (a) config/e1_s0.yaml must keep loading
+# through e1.config.load_config, whose top-level key guard would reject this
+# block; (b) the config corpus count 82/82 is a single-source number quoted in
+# two documents, so nothing may be added under config/; (c) this is a STUDY
+# DESIGN artefact, not an engine input -- no writer reads it.
+#
+# WHAT THIS FILE IS NOT. It does not claim the ranges are measured. Each entry
+# carries the provenance letter of its ADOPTED value (S+/L/L~/A -- the four
+# letters of config/e1_s0.yaml provenance.status_letters) and a class:
+# TWO SEPARATE AXES, each defined exactly once here:
+#   VALUE class  D = the adopted value is stated by a named source in the
+#                    entry's cite/registry.
+#                X = the study adopts it, with no source.
+#   RANGE class  D = the range appears in config/e1_s0.yaml (machine-readable
+#                    `range_*` field or an explicit comment range), in the
+#                    assumption registry tab:e1-registry (A1-A21) of
+#                    model_description.tex, or in a named project document --
+#                    e.g. the note's tab:inputs item 12 for the water-table
+#                    row, whose range is documented in the note and NOT in
+#                    the config.
+#                X = no source states it; `extension: true` marks it and the
+#                    cite carries the justification. X entries are the ones a
+#                    reviewer should attack first.
+# `class` grades the VALUE and `range_class` (optional, defaulting to `class`)
+# grades the RANGE. `t_pond_d`, `q_pond_m_per_d` and `ks_sludge_m_per_d` carry
+# a documented value (class D) with a range constructed by the study
+# (range_class X); the gate prints the three sub-census counts rather than
+# lumping them together.
+# Script scripts/ens_envelope_gate.py re-reads config/e1_s0.yaml and fails on
+# any disagreement between a D-class range and the config's own range; nothing
+# here is trusted on a copy.
+#
+# UNITS. All values are in the config's own units (L/kg == cm3/g for Kd, m/d
+# for fluxes and conductivities, m for thicknesses, kg/m3 for bulk density,
+# d for time). The analytic layer performs no unit conversion.
+# =============================================================================
+schema_version: 1
+
+meta:
+  plan: "i-discussed-with-dainius-wobbly-scott.md, section 1 (approved 2026-10-02)"
+  config: "config/e1_s0.yaml"
+  no_calibration_statement: >
+    No parameter in this envelope is calibrated to any site.
+  horizon_d: 3650.0
+  horizon_note: >
+    t_max of the archived S0 design (config time.tMax_d), declared here
+    because W_supply integrates the post-pond flux from T_pond to this
+    horizon. It is part of the frozen-by-design half of the plan ("print
+    times"), listed again under `frozen` so that the horizon is a declared
+    decision rather than a hidden constant. NOTE: the plan's frozen row does
+    not name t_max explicitly; it was added to the frozen list when this
+    envelope was written, and the addition is recorded in the P0 report
+    runs/ENS_P0_20261002.md.
+  scale_policy: >
+    STATED SAMPLING ASSUMPTION, not a property of any parameter. The
+    AUTHORITY is the `scale` field on each entry; this paragraph only states
+    the policy those choices follow. log-uniform for quantities
+    conventionally spanning orders of magnitude (all Kd values, both Ks
+    values) and for the ranges the plan itself words as a factor (post-pond
+    flux, C0star/C_b); linear-uniform for the rest; `discrete` for nominal
+    factors. The region measure reported by scripts/ens_screen.py is the
+    fraction of THIS sampler's unit cube, so it is a statement conditional on
+    the per-entry scales and must always be reported together with them.
+  kd_independence: >
+    The two Kd classes are sampled INDEPENDENTLY. The registry A10 "x10"
+    relation is the RANGE-CONSTRUCTION convention at the adopted point only
+    (each kd_organic range is ten times the same metal's documented sand
+    range); it is deliberately RELAXED as a sampling assumption, because A10
+    itself is an assumption and a point where the realised multiplier is not
+    10 is inside the space this study exists to explore. The realised
+    organic/sand multiplier per sampled point is an OUTPUT of the ensemble, to
+    be reported, not an enforced constraint.
+  # ---- grid and derived-geometry policy (review finding F4) ----------------
+  # Sampled sludge/peat thicknesses and water-table depth MOVE the domain
+  # length, so no frozen node count can be right for every sampled point:
+  # e1.grid.build_grid derives the node count from the point's own geometry and
+  # refuses a stale configured value. The envelope therefore freezes the
+  # DISCRETISATION and recomputes everything derived from the geometry.
+  recompute_per_point:
+    frozen:
+      - id: grid_dz_fine_m
+        value: 0.005
+        reason: >
+          fine-grid spacing; held fixed so that grid quality (and hence the
+          numerical dispersion the archived runs were quantified with) is a
+          constant of the design, not a sampled factor.
+      - id: grid_dz_coarse_m
+        value: 0.01
+        reason: "coarse-grid spacing; held fixed for the same reason."
+      - id: grid_fine_to_coarse_depth_m
+        value: 1.0
+        reason: >
+          fine-to-coarse break depth; held fixed so the discretisation rule is
+          identical at every sampled geometry.
+      - id: obs_depths_below_interface_m
+        value: [0.025, 0.075, 0.125, 0.225]
+        reason: >
+          observation depths keep their FIXED distances below the sludge/soil
+          interface (the sampling plan's intervals); only their absolute
+          positions move with the geometry.
+    recomputed:
+      - id: grid_expected_node_count
+        reason: >
+          derived from the point's own domain length and the frozen spacings
+          (baseline geometry: 251 nodes); e1.grid.build_grid recomputes it and
+          raises on a stale value, and the P1 generator must do the same.
+      - id: obs_absolute_depths_m
+        reason: >
+          absolute observation depths = sludge thickness + the fixed distances
+          below the interface. When a sampled thickness makes a depth fall in
+          SAND, the point is FLAGGED and recorded per point -- that is the
+          documented case of the note's tab:inputs item 8 (called Table 4
+          item 8 in the review guidance): "If the horizon is nearer 0.15 m the
+          deepest comparison depth is in sand rather than peat; at 0.1 m, two
+          of the four are." Never silently dropped.
+      - id: r_expected
+        reason: >
+          function of rho_b, theta_s and Kd -- every one of them sampled; the
+          loader's D39 guard refuses a config whose expectation table does not
+          describe it.
+      - id: aqueous_expected_mg_per_L
+        reason: >
+          function of rho_b, theta_s, Kd and the solid-phase ICs; recomputed
+          for the same D39 reason.
+      - id: dt_max_ceiling_d
+        reason: >
+          the eq. e1-dt ceiling R_min*dz/v depends on the point's own Kd and
+          Ks; recomputed per point rather than inherited from the baseline.
+
+    # ---- geometry admissibility (revision R1, 2026-10-02) --------------------
+    # The ENGINE-validated region of the ensemble is NARROWER than the analytic
+    # certificate region: the frozen grid cannot represent every sampled
+    # (sludge s, peat p) pair. The analytic certificate is engine-free and does
+    # not care, so its fractions are unaffected; every engine-side fraction in
+    # P2 must carry this restriction. The rule is defined once in
+    # src/e1/admissibility.py, measured by scripts/ens_geometry_admissibility.py,
+    # and recorded, with its evidence, in runs/ENS_P1_design_20261002.md
+    # section 2. Numeric values below are the measured ones, not re-derived.
+    admissible_geometry:
+      rule: >
+        With s and p snapped to the 0.005 m fine lattice: (a) s + p <= 1.0 m
+        -- the peat/sand breakpoint must stay in the fine block, where the
+        gating check checks.check_profile_dat_geometry reads the breakpoint
+        row as round(z/dz_fine) correctly; beyond 1.0 m that check misfires on
+        geometries the grid CAN represent (defect candidate P1b1-D1 -- the
+        check reads the node at 2*z_b - 1.0; recorded, not fixed, not worked
+        around), so the constraint is implemented AS MEASURED. (b) When an
+        observation depth falls beyond 1.0 m (s > 0.775 m with the frozen
+        deepest offset 0.225 m), the sludge thickness must be an ODD multiple
+        of 0.005 m, because a coarse node sits only at 1.0 + k*0.01 m and
+        s + offset would otherwise not land on one. (c) The domain length
+        L = snap(s + water table, 0.01) must satisfy L >= 1.0 m and L - s
+        inside the approved 0.7-1.3 m water-table range. e1.admissibility.project
+        moves a sampled geometry onto this set; the generator refuses a
+        hand-made inadmissible point by name.
+      excluded_fraction: >
+        Exact enumeration on the 0.005 m lattice: rule (a) excludes 3050 of
+        9821 points (31.056 %), parity (b) a further 169 (1.721 %), total
+        32.777 % of the (sludge, peat) box; the approved Sobol sampler
+        measures 32.631 %. The excluded share OF the certified region is about
+        a third (band 0.8: Cr 0.333, Zn 0.364, Ni 0.377, Cu 0.353, Pb 0.326)
+        and it holds the largest thicknesses, where the certificate is most
+        easily true; the projection moves those points to thinner, smaller
+        W_adv ones. Consequence: an engine-validated fraction is a statement
+        about the PROJECTED box and is smaller than the analytic one; the
+        analytic certificate itself is unaffected.
+      references:
+        - "src/e1/admissibility.py -- the rule and the projection"
+        - "scripts/ens_geometry_admissibility.py -- the measure and the probes"
+        - "runs/ENS/analysis/geometry_admissibility.json -- the numbers"
+        - "runs/ENS_P1_design_20261002.md section 2 -- design record"
+  provenance_letters:
+    "S+": "site datum (D. Paliulis consultation, 2026-07-11); written S-dagger in the manuscript"
+    "L": "verified published value, used as published"
+    "L~": "adopted value lying inside a confirmed published range"
+    "A": "adopted assumption for E1; no external source"
+
+# -----------------------------------------------------------------------------
+# NAMED BRANCHES -- parameter settings deliberately NOT inside the envelope.
+# -----------------------------------------------------------------------------
+named_branches:
+  - id: S4_permanent_pond
+    parameter_id: t_pond_d
+    value: 3650.0
+    unit: d
+    in_envelope: false
+    reason: >
+      Ten years of continuous ponding. Excluded from the primary envelope and
+      reported as a named refutation branch: it flushes every metal, Cr and Pb
+      included, so it decides whether any retention headline exists at all.
+      The physical-plausibility argument against it: the site record says the
+      basins drained, and roughly 3-10 m of water arrived with the slurry
+      against the ~1845 m the column would actually transmit (92/182 x 3650,
+      from the archived W1 delivery) -- not the 2372 m that 10 years at the
+      applied flux would nominally supply. Inside the envelope it would make
+      "everything flushes" true only through a scenario the site record
+      contradicts.
+    source: "approved plan section 1 (row T_pond) and open decision 1, 2026-10-02"
+
+  - id: LAND20-2005_current_edition
+    parameter_ids: [ic_ratio_Cr, ic_ratio_Zn, ic_ratio_Ni, ic_ratio_Cu, ic_ratio_Pb]
+    values:
+      Cr: 2.08
+      Zn: 2.1789473684210526
+      Ni: 3.2454545454545456
+      Cu: 2.85
+      Pb: 5.785714285714286
+    unit: "-"
+    in_envelope: false
+    sampling: post_processing_conditional
+    reason: >
+      The CURRENT edition of LAND 20-2005 (in force from 2025-01-01), as
+      recorded by the note's tab:inputs item 5 (called Table 4 item 5 in the
+      review guidance): background Cr 10, Zn 19, Ni 11, Cu 6, Pb 7 mg/kg.
+      Against the site sludge totals C0* this gives the five ratios above.
+      Cr (2.08) and Pb (5.7857) lie OUTSIDE their primary +/-factor-2 bands;
+      Zn, Ni and Cu lie INSIDE theirs. HANDLING, stated: sampling =
+      post_processing_conditional -- the editions are carried by the two-basis
+      linearity decomposition ONLY IF the P1 control runs confirm strict
+      linearity of the transport in the initial condition; if a control fails,
+      the editions must enter the run design as explicit runs. They are NOT
+      sampled in the primary envelope and the C0star/C_b ranges are NOT
+      widened to contain them; the two out-of-range values are named as
+      `discrete_alternatives` on their entries, which the gate checks.
+      ARITHMETIC CHECK PERFORMED 2026-10-02: the note's own claim that "the
+      sum of the factors rises by 60 %" is reproduced by these five ratios
+      (10.071752 -> 16.140116, +60.25 %), so the transcription and the note
+      agree.
+    source: >
+      modelling note tab:inputs item 5; NOTE_for_Paliulis_model_and_parameters.md
+      item 3 ("Which edition of LAND 20-2005 we cite")
+
+# -----------------------------------------------------------------------------
+# SAMPLED ENTRIES -- one per factor; per-metal rows are split into one entry
+# per metal so every entry has a single config path and a single value.
+# -----------------------------------------------------------------------------
+entries:
+
+  # --- plan row: Kd sand Cr/Zn/Ni/Cu/Pb --------------------------------------
+  - id: kd_sand_Cr
+    plan_row: "Kd sand Cr/Zn/Ni/Cu/Pb (L/kg)"
+    config_path: transport.kd_L_per_kg.sand.Cr
+    unit: L/kg
+    adopted: 100
+    range: [10, 1000]
+    scale: log
+    class: D
+    provenance: "A"
+    cite: >
+      config provenance map, per_solute.Cr.Kd_sand: status A, "registry A9:
+      geometric mean of the tab:e1-R literature range for Cr(III); the
+      range's primary source is not cited in the manuscript". The range
+      10-1000 L/kg is the config's own machine-readable range_L_per_kg and is
+      re-read and asserted equal by the gate, not copied on trust.
+    registry: ["A9"]
+
+  - id: kd_sand_Zn
+    plan_row: "Kd sand Cr/Zn/Ni/Cu/Pb (L/kg)"
+    config_path: transport.kd_L_per_kg.sand.Zn
+    unit: L/kg
+    adopted: 10
+    range: [1, 100]
+    scale: log
+    class: D
+    provenance: "A"
+    cite: >
+      config provenance map, per_solute.Zn.Kd_sand: status A, "registry A9:
+      geometric mean of the tab:e1-R literature range for Zn; the range's
+      primary source is not cited in the manuscript"; machine-readable range
+      1-100 L/kg in the config itself.
+    registry: ["A9"]
+
+  - id: kd_sand_Ni
+    plan_row: "Kd sand Cr/Zn/Ni/Cu/Pb (L/kg)"
+    config_path: transport.kd_L_per_kg.sand.Ni
+    unit: L/kg
+    adopted: 5
+    range: [0.5, 50]
+    scale: log
+    class: D
+    provenance: "A"
+    cite: >
+      config provenance map, per_solute.Ni.Kd_sand: status A, "registry A9:
+      geometric mean of the tab:e1-R literature range for Ni. FLAGGED IN THE
+      MANUSCRIPT: the adopted 5 L/kg lies BELOW the general-soil minimum
+      10 L/kg of Allison & Allison 2005 (EPA/600/R-05/074), so a
+      texture-specific check is required." Machine-readable range 0.5-50 L/kg.
+    registry: ["A9"]
+
+  - id: kd_sand_Cu
+    plan_row: "Kd sand Cr/Zn/Ni/Cu/Pb (L/kg)"
+    config_path: transport.kd_L_per_kg.sand.Cu
+    unit: L/kg
+    adopted: 17
+    range: [1, 300]
+    scale: log
+    class: D
+    provenance: "A"
+    cite: >
+      config provenance map, per_solute.Cu.Kd_sand: status A, "registry A9:
+      geometric mean of the tab:e1-R literature range for Cu, rounded from
+      17.32 to 17; the range's primary source is not cited in the manuscript";
+      machine-readable range 1-300 L/kg in the config itself.
+    registry: ["A9"]
+
+  - id: kd_sand_Pb
+    plan_row: "Kd sand Cr/Zn/Ni/Cu/Pb (L/kg)"
+    config_path: transport.kd_L_per_kg.sand.Pb
+    unit: L/kg
+    adopted: 316
+    range: [50, 2000]
+    scale: log
+    class: D
+    provenance: "A"
+    cite: >
+      config provenance map, per_solute.Pb.Kd_sand: status A, "registry A9:
+      geometric mean of the tab:e1-R literature range for Pb, rounded from
+      316.23 to 316; the range's primary source is not cited in the
+      manuscript"; machine-readable range 50-2000 L/kg in the config itself.
+    registry: ["A9"]
+
+  # --- plan row: organic Kd (X; A10 has no numeric source) -------------------
+  - id: kd_organic_Cr
+    plan_row: "organic Kd"
+    config_path: transport.kd_L_per_kg.organic.Cr
+    unit: L/kg
+    adopted: 1000
+    range: [100, 10000]
+    scale: log
+    class: X
+    extension: true
+    derivation: "10 x kd_sand_Cr: adopted = 10 x 100, range = 10 x [10, 1000]"
+    provenance: "A"
+    cite: >
+      Kd-INDEPENDENCE: Kd_organic and Kd_sand are sampled independently; the
+      x10 relation is the range-construction convention at the adopted point
+      only (see meta.kd_independence).
+      EXTENSION. The adopted value is the config's organic value (1000 L/kg =
+      10 x the sand value; registry A10: "the organic class (peat AND sludge)
+      is 10x the sand class; the factor of ten is itself an assumption").
+      A10 has no numeric source and no range, so the range cannot be
+      documented; it is taken as ten times the documented sand range, which is
+      what places the archived scenario S2 (organic Cr = 100 L/kg, its lower
+      bound) inside the envelope. Encoded per the plan's approved choice to
+      sample Kd_organic directly with the multiplier shown as derived.
+    registry: ["A10"]
+
+  - id: kd_organic_Zn
+    plan_row: "organic Kd"
+    config_path: transport.kd_L_per_kg.organic.Zn
+    unit: L/kg
+    adopted: 100
+    range: [10, 1000]
+    scale: log
+    class: X
+    extension: true
+    derivation: "10 x kd_sand_Zn: adopted = 10 x 10, range = 10 x [1, 100]"
+    provenance: "A"
+    cite: >
+      Kd-INDEPENDENCE: Kd_organic and Kd_sand are sampled independently; the
+      x10 relation is the range-construction convention at the adopted point
+      only (see meta.kd_independence).
+      EXTENSION. Same construction and justification as kd_organic_Cr: the
+      adopted value is the config's organic value (10 x sand, registry A10),
+      A10 states no numeric source, and the range is ten times the documented
+      sand range.
+    registry: ["A10"]
+
+  - id: kd_organic_Ni
+    plan_row: "organic Kd"
+    config_path: transport.kd_L_per_kg.organic.Ni
+    unit: L/kg
+    adopted: 50
+    range: [5, 500]
+    scale: log
+    class: X
+    extension: true
+    derivation: "10 x kd_sand_Ni: adopted = 10 x 5, range = 10 x [0.5, 50]"
+    provenance: "A"
+    cite: >
+      Kd-INDEPENDENCE: Kd_organic and Kd_sand are sampled independently; the
+      x10 relation is the range-construction convention at the adopted point
+      only (see meta.kd_independence).
+      EXTENSION. Same construction and justification as kd_organic_Cr: the
+      adopted value is the config's organic value (10 x sand, registry A10),
+      A10 states no numeric source, and the range is ten times the documented
+      sand range (Ni's sand range is itself flagged against Allison &
+      Allison 2005, see kd_sand_Ni).
+    registry: ["A10"]
+
+  - id: kd_organic_Cu
+    plan_row: "organic Kd"
+    config_path: transport.kd_L_per_kg.organic.Cu
+    unit: L/kg
+    adopted: 170
+    range: [10, 3000]
+    scale: log
+    class: X
+    extension: true
+    derivation: "10 x kd_sand_Cu: adopted = 10 x 17, range = 10 x [1, 300]"
+    provenance: "A"
+    cite: >
+      Kd-INDEPENDENCE: Kd_organic and Kd_sand are sampled independently; the
+      x10 relation is the range-construction convention at the adopted point
+      only (see meta.kd_independence).
+      EXTENSION. Same construction and justification as kd_organic_Cr: the
+      adopted value is the config's organic value (10 x sand, registry A10),
+      A10 states no numeric source, and the range is ten times the documented
+      sand range.
+    registry: ["A10"]
+
+  - id: kd_organic_Pb
+    plan_row: "organic Kd"
+    config_path: transport.kd_L_per_kg.organic.Pb
+    unit: L/kg
+    adopted: 3160
+    range: [500, 20000]
+    scale: log
+    class: X
+    extension: true
+    derivation: "10 x kd_sand_Pb: adopted = 10 x 316, range = 10 x [50, 2000]"
+    provenance: "A"
+    cite: >
+      Kd-INDEPENDENCE: Kd_organic and Kd_sand are sampled independently; the
+      x10 relation is the range-construction convention at the adopted point
+      only (see meta.kd_independence).
+      EXTENSION. Same construction and justification as kd_organic_Cr: the
+      adopted value is the config's organic value (10 x sand, registry A10),
+      A10 states no numeric source, and the range is ten times the documented
+      sand range.
+    registry: ["A10"]
+
+  # --- plan row: sapropel (sludge) thickness ---------------------------------
+  - id: sludge_thickness_m
+    plan_row: "sapropel thickness"
+    config_path: geometry.materials[0].z_bottom_m
+    unit: m
+    adopted: 0.5
+    range: [0.2, 1.0]
+    scale: linear
+    class: D
+    provenance: "A"
+    cite: >
+      registry A1: sludge thickness 0.500 m adopted, no deposit-depth datum
+      (plausible 0.2-1.0 m); tab:e1-geom status A. Drives the top layer's
+      z_bottom_m (its z_top_m is 0); the gate re-reads the 0.2-1.0 m range
+      from this config comment.
+    registry: ["A1"]
+
+  # --- plan row: peaty-horizon thickness -------------------------------------
+  - id: peat_thickness_m
+    plan_row: "peaty-horizon thickness"
+    config_path: geometry.materials[1].z_bottom_m
+    unit: m
+    adopted: 0.275
+    range: [0.1, 0.4]
+    scale: linear
+    class: D
+    provenance: "A"
+    cite: >
+      registry A2: peat thickness 0.275 m taken from the 0-27.5 cm
+      field-sampling window (plausible 0.1-0.4 m); tab:e1-geom status A.
+      Drives the peat layer's z_bottom_m; the gate re-reads the 0.1-0.4 m
+      range from this config comment.
+    registry: ["A2"]
+
+  # --- plan row: water-table depth -------------------------------------------
+  - id: water_table_depth_m
+    plan_row: "water-table depth"
+    config_path: geometry.domain_length_m
+    unit: m
+    adopted: 1.0
+    range: [0.7, 1.3]
+    scale: linear
+    class: D
+    provenance: "S+"
+    transform: "geometry.domain_length_m = sludge_thickness_m + water_table_depth_m"
+    cite: >
+      The 0.7-1.3 m range is the note's own proposal, located 2026-10-02:
+      articles/Dainiaus/modelling_note_for_Paliulis.tex, Table 4 (tab:inputs),
+      item 12 -- "Even +/-0.3 m would let us build the seasonal scenario that
+      currently does not exist" -- around the adopted 1.0 m. The adopted
+      1.0 m is the site datum d_wt (config provenance: status S+, "the water
+      table sits 1.0 m below the soil surface (d_wt, tab:params status
+      S-dagger)"). MAPPING, exact (see the transform field above):
+      geometry.domain_length_m = sludge_thickness_m + water_table_depth_m
+      (baseline 0.5 + 1.0 = 1.5 m; the peat sits inside d_wt, so the sand
+      thickness is d_wt minus the peat thickness). REINTERPRETATION, stated
+      out loud: the note proposes the band as a SEASONAL AMPLITUDE, while this
+      envelope uses it as a STATIC range of the constant-head lower boundary.
+      A static range is the right use for this model, which encodes no
+      seasonal forcing; sampling d_wt over 0.7-1.3 m is an envelope over the
+      geometry, not a seasonal scenario. Consequence for the grid: changing
+      d_wt moves the domain length, so the node count and the observation
+      depths are RECOMPUTED per point -- see meta.recompute_per_point and the
+      P0 report runs/ENS_P0_20261002.md.
+    registry: []
+
+  # --- plan row: T_pond ------------------------------------------------------
+  - id: t_pond_d
+    plan_row: "T_pond"
+    config_path: boundary_conditions.top_flow.T_pond_d
+    unit: d
+    adopted: 182
+    range: [2, 183]
+    scale: linear
+    class: D
+    range_class: X
+    provenance: "A"
+    cite: >
+      registry A3: 182 d is the sampling moment; the real ponding duration and
+      permanence are unknown. The primary range 2-183 d is the plan's
+      approved decision, matching the archived W1 sweep grid (2-183 d; 183 d
+      is one day past the baseline). T_pond = 3650 d (scenario S4) is a NAMED
+      BRANCH outside this envelope, not part of this range -- see
+      named_branches.
+    registry: ["A3"]
+
+  # --- plan row: h_pond ------------------------------------------------------
+  - id: h_pond_m
+    plan_row: "h_pond"
+    config_path: boundary_conditions.top_flow.h_pond_m
+    unit: m
+    adopted: 0.05
+    range: [0.0, 0.3]
+    scale: linear
+    class: D
+    provenance: "A"
+    cite: >
+      registry A15: shallow standing water over the sludge during the ponded
+      phase, adopted 0.05 m within a stated range 0-0.3 m; sets the head-type
+      top BC (eq. flow-bc-top). The gate re-reads the 0-0.3 m range from the
+      config comment on h_pond_m.
+    registry: ["A15"]
+
+  # --- plan row: ponded supply -----------------------------------------------
+  - id: q_pond_m_per_d
+    plan_row: "ponded supply"
+    config_path: boundary_conditions.top_flow.prec_ponded_m_per_d
+    unit: m/d
+    adopted: 0.65
+    range: [0.05, 0.65]
+    scale: log
+    class: D
+    range_class: X
+    provenance: "S+"
+    cite: >
+      tab:params q_ref = 0.65 m/d (7.52e-6 m/s), status S-dagger, the
+      co-author's ponded specific discharge q_v, used as the ponded-phase
+      supply. VALUE documented (S+); RANGE constructed by the study
+      (range_class X): the LOWER BOUND 0.05 m/d has NO documentary anchor --
+      it is the plan's decision and is recorded here as an extension, not a
+      sourced minimum -- and the upper bound is the adopted value itself.
+      What the range does: infiltration is transmissivity-bound, and the
+      archived W1 run at T_pond = 182 d delivered 91.999 m against the
+      118.3 m this flux would have supplied over the ponded phase (the
+      remainder, about 26.3 m, is shed as runoff and pond storage), so the
+      upper end already exceeds what the column passes. Registry A5 anchors
+      the sludge conductivity to the same datum. NO scenario used the lower
+      bound: config/e1_s5.yaml changes Ks only and keeps the ponded supply at
+      0.65 m/d; S5 is configured and NEVER EXECUTED (see ks_sludge_m_per_d).
+    registry: ["A5"]
+
+  # --- plan row: post-pond flux ----------------------------------------------
+  - id: q_post_m_per_d
+    plan_row: "post-pond flux"
+    config_path: boundary_conditions.top_flow.prec_postpond_m_per_d
+    unit: m/d
+    adopted: 5.5e-4
+    range: [2.75e-4, 1.1e-3]
+    scale: log
+    class: X
+    extension: true
+    provenance: "A"
+    cite: >
+      EXTENSION. The adopted value is documented (registry A4: 0.55 mm/d,
+      i.e. ~200 mm/yr mean net infiltration for Lithuania, order of magnitude
+      only), but A4 states no range. The plan's "+/- factor 2 (log)" around
+      the adopted value is this study's extension. It is deliberately a
+      factor rather than an absolute interval because the source's own claim
+      is order-of-magnitude.
+    registry: ["A4"]
+
+  # --- plan row: Ks peat -----------------------------------------------------
+  - id: ks_peat_m_per_d
+    plan_row: "Ks peat"
+    config_path: hydraulic.materials.peat.Ks_m_per_d
+    unit: m/d
+    adopted: 0.30
+    range: [0.009, 24.0]
+    scale: log
+    class: D
+    provenance: "A"
+    cite: >
+      registry A19: hemic-like value interpolated between the fibric
+      (~24 m/d) and sapric (~0.009 m/d) medians of Letts et al. 2000; the two
+      endpoints are verified, the interpolated 0.30 m/d is not published, and
+      no interpolation rule is stated. The plan's range is exactly those
+      endpoints; the gate re-reads them from the config provenance text.
+    registry: ["A19"]
+
+  # --- plan row: Ks sludge ---------------------------------------------------
+  - id: ks_sludge_m_per_d
+    plan_row: "Ks sludge"
+    config_path: hydraulic.materials.sludge.Ks_m_per_d
+    unit: m/d
+    adopted: 0.65
+    range: [0.05, 0.65]
+    scale: log
+    class: D
+    range_class: X
+    provenance: "A"
+    cite: >
+      registry A5: the sludge conductivity is an anchor assumption, adopted so
+      that saturated sludge at a unit gradient transmits the co-author's
+      q_v = q_ref = 0.65 m/d; the datum is the flux, the conductivity is
+      inferred from it. The plan's range 0.05-0.65 is bounded above by that
+      anchor and its lower bound is the plan's decision (range_class X).
+      Scenario S5 (configured; NEVER EXECUTED -- its physics ran only in the
+      D16 scratchpad diagnosis, runs/D16_diagnosis_20260812.md) is the
+      would-have-been lower-bound case; no archived run uses it.
+    registry: ["A5"]
+
+  # --- plan row: rho_b sludge/peat/sand (X; nothing on record anywhere) ------
+  - id: rho_b_sludge_kg_per_m3
+    plan_row: "rho_b sludge/peat/sand"
+    config_path: hydraulic.materials.sludge.rho_b_kg_per_m3
+    unit: kg/m3
+    adopted: 300
+    range: [150, 600]
+    scale: linear
+    class: X
+    extension: true
+    provenance: "A"
+    cite: >
+      EXTENSION. Registry A16: "Value adopted for a wet, organic-rich dredged
+      sapropel. No site measurement was made and no published value was
+      identified for it." No source states a range; 150-600 kg/m3 (a factor 2
+      either way) is this study's extension. rho_b enters W_adv linearly
+      through C, so this range directly rescales every advective threshold.
+    registry: ["A16"]
+
+  - id: rho_b_peat_kg_per_m3
+    plan_row: "rho_b sludge/peat/sand"
+    config_path: hydraulic.materials.peat.rho_b_kg_per_m3
+    unit: kg/m3
+    adopted: 350
+    range: [150, 600]
+    scale: linear
+    class: X
+    extension: true
+    provenance: "A"
+    cite: >
+      EXTENSION. Registry A17: value adopted for the peaty-humic horizon, "No
+      site measurement and no published value identified"; no range stated.
+      150-600 kg/m3 is this study's extension. All four observation depths
+      lie in this layer, so it carries the same leverage as the sludge value
+      (A17's own words).
+    registry: ["A17"]
+
+  - id: rho_b_sand_kg_per_m3
+    plan_row: "rho_b sludge/peat/sand"
+    config_path: hydraulic.materials.sand.rho_b_kg_per_m3
+    unit: kg/m3
+    adopted: 1500
+    range: [1300, 1700]
+    scale: linear
+    class: X
+    extension: true
+    provenance: "A"
+    cite: >
+      EXTENSION. Registry A18: a generic medium-sand value, "It is not taken
+      from Carsel & Parrish, which reports water retention characteristics
+      only, and it is not a site datum"; no range stated. 1300-1700 kg/m3 is
+      this study's extension. The sand lies outside the sludge+peat layers
+      the advective threshold sums, so it does not enter the Stage-1
+      certificate; it enters the engine stages.
+    registry: ["A18"]
+
+  # --- plan row: theta_s peat ------------------------------------------------
+  - id: theta_s_peat
+    plan_row: "theta_s peat"
+    config_path: hydraulic.materials.peat.theta_s
+    unit: "-"
+    adopted: 0.85
+    range: [0.83, 0.93]
+    scale: linear
+    class: D
+    provenance: "L~"
+    cite: >
+      Letts et al. 2000: 0.85 lies inside the confirmed peat porosity range
+      0.83-0.93 (config provenance, status L~; tab:e1-hydro status L~). The
+      plan's range is that published range; the gate re-reads it from the
+      config comment.
+    registry: []
+
+  # --- plan row: theta_s sludge, theta_r organic -----------------------------
+  - id: theta_s_sludge
+    plan_row: "theta_s sludge, theta_r organic"
+    config_path: hydraulic.materials.sludge.theta_s
+    unit: "-"
+    adopted: 0.85
+    range: [0.80, 0.90]
+    scale: linear
+    class: X
+    extension: true
+    provenance: "A"
+    cite: >
+      EXTENSION. Adopted value is documented (registry A6: sludge van
+      Genuchten set; no site retention curve), but A6 states no range. The
+      plan's 0.80-0.90 is this study's extension. theta_s_sludge enters
+      W_adv directly through A = sum L_j*theta_s,j, so this is a first-order
+      lever on every advective threshold.
+    registry: ["A6"]
+
+  - id: theta_r_sludge
+    plan_row: "theta_s sludge, theta_r organic"
+    config_path: hydraulic.materials.sludge.theta_r
+    unit: "-"
+    adopted: 0.10
+    range: [0.05, 0.15]
+    scale: linear
+    class: X
+    extension: true
+    provenance: "A"
+    cite: >
+      EXTENSION. Adopted value is documented (registry A6: sludge van
+      Genuchten set), but A6 states no range; 0.05-0.15 is this study's
+      extension. theta_r does not enter the Stage-1 certificate (which is
+      evaluated at saturation); it enters the engine stages.
+    registry: ["A6"]
+
+  - id: theta_r_peat
+    plan_row: "theta_s sludge, theta_r organic"
+    config_path: hydraulic.materials.peat.theta_r
+    unit: "-"
+    adopted: 0.10
+    range: [0.05, 0.15]
+    scale: linear
+    class: X
+    extension: true
+    provenance: "A"
+    cite: >
+      EXTENSION. Registry A20: peat residual water content 0.10, "Taken equal
+      to the adopted sludge value; no source identified"; no range stated.
+      0.05-0.15 is this study's extension. The peat stays near saturation
+      throughout S0, so the value is not exercised by the archived runs
+      (A20's own note).
+    registry: ["A20"]
+
+  # --- plan row: vG alpha,n sludge; peat -------------------------------------
+  - id: alpha_sludge_1_per_m
+    plan_row: "vG alpha,n sludge; peat"
+    config_path: hydraulic.materials.sludge.alpha_1_per_m
+    unit: 1/m
+    adopted: 1.0
+    range: [0.5, 2.0]
+    scale: linear
+    class: X
+    extension: true
+    provenance: "A"
+    cite: >
+      EXTENSION. Adopted value is documented (registry A6: adopted
+      organic-rich fine-sediment set, no site retention curve), but A6 states
+      no range; 0.5-2.0 1/m is this study's extension.
+    registry: ["A6"]
+
+  - id: n_sludge_vg
+    plan_row: "vG alpha,n sludge; peat"
+    config_path: hydraulic.materials.sludge.n_vg
+    unit: "-"
+    adopted: 1.30
+    range: [1.15, 1.45]
+    scale: linear
+    class: X
+    extension: true
+    provenance: "A"
+    cite: >
+      EXTENSION. Adopted value is documented (registry A6), but A6 states no
+      range; 1.15-1.45 is this study's extension. The floor keeps n > 1 so
+      that m = 1 - 1/n > 0 in the retention curve.
+    registry: ["A6"]
+
+  - id: alpha_peat_1_per_m
+    plan_row: "vG alpha,n sludge; peat"
+    config_path: hydraulic.materials.peat.alpha_1_per_m
+    unit: 1/m
+    adopted: 1.3
+    range: [0.65, 2.6]
+    scale: linear
+    class: X
+    extension: true
+    provenance: "A"
+    cite: >
+      EXTENSION. Adopted value is documented (registry A7: hemic-peat
+      analogue, "NOT from a verified table"), but A7 states no range;
+      0.65-2.6 1/m is this study's extension.
+    registry: ["A7"]
+
+  - id: n_peat_vg
+    plan_row: "vG alpha,n sludge; peat"
+    config_path: hydraulic.materials.peat.n_vg
+    unit: "-"
+    adopted: 1.40
+    range: [1.25, 1.55]
+    scale: linear
+    class: X
+    extension: true
+    provenance: "A"
+    cite: >
+      EXTENSION. Adopted value is documented (registry A7), but A7 states no
+      range; 1.25-1.55 is this study's extension. The floor keeps n > 1 so
+      that m = 1 - 1/n > 0 in the retention curve.
+    registry: ["A7"]
+
+  # --- plan row: sand vG class -----------------------------------------------
+  - id: sand_vg_class
+    plan_row: "sand vG class"
+    config_path: hydraulic.materials.sand
+    unit: "-"
+    adopted: "Sand"
+    range: ["Sand", "Loamy Sand"]
+    scale: discrete
+    class: X
+    extension: true
+    provenance: "L"
+    cite: >
+      EXTENSION OF A PUBLISHED CHOICE. The adopted class is the
+      Carsel & Parrish Sand class, verified against the original paper
+      (registry A8), and its parameter values are used as published (status
+      L). No source chooses BETWEEN standard classes, so the two-class set
+      {Sand, Loamy Sand} is this study's extension, and it is A8's own open
+      question ("Confirm the sand is the Carsel-Parrish Sand class rather
+      than sandy loam?"). The plan's set is transcribed verbatim; A8 words
+      the alternative as sandy loam, the plan as Loamy Sand. LEFT TO THE USER
+      at the approval gate: which second class is admissible is a decision
+      this envelope does not take silently (P0 report section 6, item 7).
+    registry: ["A8"]
+
+  # --- plan row: dispersivity ------------------------------------------------
+  - id: dispersivity_l_m
+    plan_row: "dispersivity alpha_L"
+    config_path: transport.dispersivity_L_m
+    unit: m
+    adopted: 0.05
+    range: [0.01, 0.2]
+    scale: log
+    class: X
+    extension: true
+    provenance: "A"
+    cite: >
+      EXTENSION. Adopted value is documented (registry A12: typical
+      column/lab-scale value for a ~1 m profile, no site measurement), but
+      A12 states no range; 0.01-0.2 m is this study's extension. The floor is
+      not free: it keeps the grid Peclet criterion dz/alpha_L <= 2 satisfied
+      for the frozen 5 mm fine grid (dz/alpha_L = 0.5 at alpha_L = 0.01 m),
+      which is the reason the plan states.
+    registry: ["A12"]
+
+  # --- plan row: D_m ---------------------------------------------------------
+  # RANGE REPLACED 2026-10-02 (revision R1): the source search of the approved
+  # decision was executed (verification/molecular_diffusion_sources_
+  # 2026-10-02.md) and found no primary source for the adopted single value,
+  # but verified the per-metal free-water values. The band is now anchored in
+  # those values instead of the withdrawn conditional range 4.3e-5-1.0e-4.
+  - id: d_m_m2_per_d
+    plan_row: "D_m"
+    config_path: transport.diffusion_free_water_m2_per_d
+    unit: m2/d
+    adopted: 6.05e-5
+    range: [5.1e-5, 9.8e-5]
+    scale: linear
+    class: X
+    extension: true
+    provenance: "A"
+    cite: >
+      EXTENSION, SOURCE-ANCHORED BAND -- the conditional range 4.3e-5-1.0e-4
+      m2/d approved on 2026-10-02 carried a source search, executed and
+      recorded in verification/molecular_diffusion_sources_2026-10-02.md
+      (revision R1; reasoning in runs/ENS_P0_20261002.md). NOT SOURCED: the
+      adopted single value 6.05e-5 m2/d (7e-10 m2/s). No primary source
+      states it for any of the five metals, so it remains an adopted, rounded
+      class-level assumption -- registry A21: 7e-10 m2/s "for divalent
+      cations ... an adopted assumption and not an L value"; the config
+      provenance map marks it weak_citation: true -- and the value class
+      stays X. SOURCED instead, from the opened CRC Handbook table (Vanysek,
+      "Ionic Conductivity and Diffusion at Infinite Dilution", 25 C, infinite
+      dilution), in 1e-10 m2/s: Cr3+ 5.95, Ni2+ 6.61, Zn2+ 7.03, Cu2+ 7.14,
+      Pb2+ 9.45, chromate CrO4(2-) 11.32. The band endpoints are the verified
+      valence extremes: lower Cr3+ 5.14e-5 m2/d (entered rounded as 5.1e-5),
+      upper chromate 9.78e-5 (9.8e-5), so both Cr valence readings of the
+      model are covered. Replacing rather than freezing at S0 is the approved
+      decision executed: its fallback ("freeze ... rather than publish an
+      invented range", P0 section 6 item 2) targets an invented range, and
+      this band is anchored in verified per-metal values; the
+      one-value-for-five-metals axis itself remains this study's construction,
+      so range_class stays X. The divalent-only band 5.7e-5-8.2e-5 m2/d
+      (endpoints Ni2+ and Pb2+) is recorded in this cite rather than in
+      discrete_alternatives, whose schema carries single values and not
+      bands; it lies inside the range above and is not a named branch.
+    registry: ["A21"]
+
+  # --- plan row: C0star/C_b per metal (D + X) --------------------------------
+  # The ratio is the only initial-condition input the design varies (the
+  # transport is linear in the IC, so the two basis runs per parameter point
+  # give any (C0star, Cb) pair by superposition -- plan section 2).
+  - id: ic_ratio_Cr
+    plan_row: "C0star/C_b (per metal, ratio is the only IC input)"
+    config_path: initial_conditions.solute_solid_phase_mg_per_kg
+    config_path_num: initial_conditions.solute_solid_phase_mg_per_kg.sludge_C0star.Cr
+    config_path_den: initial_conditions.solute_solid_phase_mg_per_kg.background_Cb.Cr
+    unit: "-"
+    adopted: 0.6933333333333334
+    range: [0.3466666666666667, 1.3866666666666667]
+    scale: log
+    class: X
+    extension: true
+    provenance: "S+"
+    cite: >
+      EXTENSION OF A DOCUMENTED VALUE (the plan's "D + X"). Numerator
+      (sludge C0*_Cr = 20.8 mg/kg) and denominator (background C_b,Cr =
+      30.0 mg/kg) are both site data (S+, sec:e1-ibc and tab:e1-aqic), so the
+      adopted ratio is D; the gate recomputes it from both config paths. No
+      source states a range, so the plan's "+/- factor 2 (log)" is this
+      study's extension. The plan's "x both LAND editions" clause is now
+      resolved and encoded as discrete_alternatives below: on the current
+      edition (in force 2025-01-01, Cr background 10 mg/kg) the ratio is
+      3.000x the baseline, OUTSIDE the +/- factor 2 band, so the edition is
+      a named branch rather than a point inside the continuous range. Not a
+      sampling axis: the linearity decomposition makes any ratio exact
+      post-processing (plan section 2); recorded so the analysis covers it.
+    discrete_alternatives:
+      - name: land_current_2025_01_01
+        value: 2.08
+        derivation: "sludge_C0star.Cr / background_Cb.Cr on the current edition = 20.8 / 10 mg/kg"
+        cite: "articles/Dainiaus/modelling_note_for_Paliulis.tex Table 4 (tab:inputs) item 5; PARAMETER_CONTROL_LEDGER.md section 1"
+    registry: []
+
+  - id: ic_ratio_Zn
+    plan_row: "C0star/C_b (per metal, ratio is the only IC input)"
+    config_path: initial_conditions.solute_solid_phase_mg_per_kg
+    config_path_num: initial_conditions.solute_solid_phase_mg_per_kg.sludge_C0star.Zn
+    config_path_den: initial_conditions.solute_solid_phase_mg_per_kg.background_Cb.Zn
+    unit: "-"
+    adopted: 1.5923076923076924
+    range: [0.7961538461538462, 3.1846153846153848]
+    scale: log
+    class: X
+    extension: true
+    provenance: "S+"
+    cite: >
+      EXTENSION OF A DOCUMENTED VALUE. Adopted ratio = 41.4/26.0 mg/kg from
+      the S+ site data; the +/- factor 2 (log) range is this study's
+      extension (same construction as ic_ratio_Cr).
+    discrete_alternatives:
+      - name: land_current_2025_01_01
+        value: 2.1789473684210527
+        derivation: "sludge_C0star.Zn / background_Cb.Zn on the current edition = 41.4 / 19 mg/kg (1.368x baseline, inside the band)"
+        cite: "articles/Dainiaus/modelling_note_for_Paliulis.tex Table 4 (tab:inputs) item 5"
+    registry: []
+
+  - id: ic_ratio_Ni
+    plan_row: "C0star/C_b (per metal, ratio is the only IC input)"
+    config_path: initial_conditions.solute_solid_phase_mg_per_kg
+    config_path_num: initial_conditions.solute_solid_phase_mg_per_kg.sludge_C0star.Ni
+    config_path_den: initial_conditions.solute_solid_phase_mg_per_kg.background_Cb.Ni
+    unit: "-"
+    adopted: 2.975
+    range: [1.4875, 5.95]
+    scale: log
+    class: X
+    extension: true
+    provenance: "S+"
+    cite: >
+      EXTENSION OF A DOCUMENTED VALUE. Adopted ratio = 35.7/12.0 mg/kg from
+      the S+ site data; the +/- factor 2 (log) range is this study's
+      extension (same construction as ic_ratio_Cr).
+    discrete_alternatives:
+      - name: land_current_2025_01_01
+        value: 3.2454545454545456
+        derivation: "sludge_C0star.Ni / background_Cb.Ni on the current edition = 35.7 / 11 mg/kg (1.091x baseline, inside the band)"
+        cite: "articles/Dainiaus/modelling_note_for_Paliulis.tex Table 4 (tab:inputs) item 5"
+    registry: []
+
+  - id: ic_ratio_Cu
+    plan_row: "C0star/C_b (per metal, ratio is the only IC input)"
+    config_path: initial_conditions.solute_solid_phase_mg_per_kg
+    config_path_num: initial_conditions.solute_solid_phase_mg_per_kg.sludge_C0star.Cu
+    config_path_den: initial_conditions.solute_solid_phase_mg_per_kg.background_Cb.Cu
+    unit: "-"
+    adopted: 2.111111111111111
+    range: [1.0555555555555556, 4.222222222222222]
+    scale: log
+    class: X
+    extension: true
+    provenance: "S+"
+    cite: >
+      EXTENSION OF A DOCUMENTED VALUE. Adopted ratio = 17.1/8.1 mg/kg from
+      the S+ site data; the +/- factor 2 (log) range is this study's
+      extension (same construction as ic_ratio_Cr).
+    discrete_alternatives:
+      - name: land_current_2025_01_01
+        value: 2.85
+        derivation: "sludge_C0star.Cu / background_Cb.Cu on the current edition = 17.1 / 6 mg/kg (1.350x baseline, inside the band)"
+        cite: "articles/Dainiaus/modelling_note_for_Paliulis.tex Table 4 (tab:inputs) item 5"
+    registry: []
+
+  - id: ic_ratio_Pb
+    plan_row: "C0star/C_b (per metal, ratio is the only IC input)"
+    config_path: initial_conditions.solute_solid_phase_mg_per_kg
+    config_path_num: initial_conditions.solute_solid_phase_mg_per_kg.sludge_C0star.Pb
+    config_path_den: initial_conditions.solute_solid_phase_mg_per_kg.background_Cb.Pb
+    unit: "-"
+    adopted: 2.7
+    range: [1.35, 5.4]
+    scale: log
+    class: X
+    extension: true
+    provenance: "S+"
+    cite: >
+      EXTENSION OF A DOCUMENTED VALUE. Adopted ratio = 40.5/15.0 mg/kg from
+      the S+ site data; the +/- factor 2 (log) range is this study's
+      extension (same construction as ic_ratio_Cr).
+    discrete_alternatives:
+      - name: land_current_2025_01_01
+        value: 5.785714285714286
+        derivation: "sludge_C0star.Pb / background_Cb.Pb on the current edition = 40.5 / 7 mg/kg (2.143x baseline, just outside the band)"
+        cite: "articles/Dainiaus/modelling_note_for_Paliulis.tex Table 4 (tab:inputs) item 5"
+    registry: []
+
+# -----------------------------------------------------------------------------
+# FROZEN BY DESIGN -- not sampled, listed so that "not sampled" is a decision.
+# Every config_path is re-resolved and every value re-read from
+# config/e1_s0.yaml by scripts/ens_envelope_gate.py.
+# -----------------------------------------------------------------------------
+frozen:
+  - id: mualem_ell
+    config_path: hydraulic.mualem_ell
+    value: 0.5
+    why: >
+      Mualem exponent, fixed throughout E1 (tab:e1-hydro caption). Listed
+      frozen by the plan.
+  - id: decay_lambda_dissolved_per_d
+    config_path: transport.decay_lambda_dissolved_per_d
+    value: 0.0
+    why: >
+      Assumption ass:decay: lambda_i = 0 for all five metals. Listed frozen
+      by the plan.
+  - id: bc_top_solute_type
+    config_path: boundary_conditions.top_solute.type
+    value: cauchy
+    why: "Numerical form (kTopCh = -1), not a site datum. The plan freezes the BC types."
+  - id: bc_bottom_solute_type
+    config_path: boundary_conditions.bottom_solute.type
+    value: zero_gradient
+    why: "Numerical outflow condition (kBotCh = 0), not a site datum. The plan freezes the BC types."
+  - id: bc_top_flow_encoding
+    config_path: boundary_conditions.top_flow.encoding
+    value: atmospheric_surface_layer
+    why: "Atmospheric BC with surface water layer (KodTop = -1, promoted to -4). The plan freezes the BC types."
+  - id: bc_bottom_flow_type
+    config_path: boundary_conditions.bottom_flow.type
+    value: constant_head_dirichlet
+    why: "KodBot = +1; the water table is the lower boundary. The plan freezes the BC types."
+  - id: grid_dz_fine_m
+    config_path: grid.dz_fine_m
+    value: 0.005
+    why: >
+      Fine-grid spacing for z < 1.0 m. FROZEN per sampled point (see
+      meta.recompute_per_point): a different grid would change the numerical
+      dispersion the archived runs were quantified with.
+  - id: grid_dz_coarse_m
+    config_path: grid.dz_coarse_m
+    value: 0.01
+    why: "Coarse-grid spacing for z >= 1.0 m; frozen per point, same reason."
+  - id: grid_fine_to_coarse_depth_m
+    config_path: grid.fine_to_coarse_depth_m
+    value: 1.0
+    why: >
+      Fine-to-coarse transition depth; frozen per point so the discretisation
+      rule is identical at every sampled geometry.
+  # REMOVED 2026-10-02 (review finding F4): grid_expected_node_count was listed
+  # here as a frozen value, which is wrong the moment a sampled thickness or
+  # water-table depth moves the domain length -- e1.grid.build_grid DERIVES the
+  # count from the point's geometry and raises on a stale value. It is now in
+  # meta.recompute_per_point.recomputed, and the gate fails if it reappears
+  # here as a frozen item.
+  - id: print_times_d
+    config_path: time.print_times_d
+    value: [2, 8, 30, 182, 365, 3650]
+    why: "Print times, listed frozen by the plan; 182 d is the claim-criteria sampling moment."
+  - id: t_max_d
+    config_path: time.tMax_d
+    value: 3650.0
+    why: >
+      Simulation horizon. NOT named in the plan's frozen row; added when this
+      envelope was written so that W_supply's post-pond integral has one
+      declared horizon (see meta.horizon_d and the P0 report
+      runs/ENS_P0_20261002.md). Frozen because changing it changes what every
+      archived run covers.

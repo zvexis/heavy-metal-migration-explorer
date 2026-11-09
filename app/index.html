@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SM-migration parameter explorer</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="page-head">
+  <h1>SM-migration parameter explorer</h1>
+  <p class="subtitle">Heavy-metal transport through a sludge&ndash;peat&ndash;sand stack under a
+    ponded water supply. Every displayed statistic carries the layer it comes from
+    (the two header counts carry the payload badge).</p>
+
+  <p class="banner" id="standing-banner" role="note">
+    These parameters are not calibrated to any site. Several have no measurement behind them at
+    all. Substitute your own and see what changes.</p>
+
+  <nav class="links" aria-label="sources">
+    <a href="../runs/ENS_robustness_20261002.md">robustness report</a>
+    <span>·</span> <a href="../runs/anchors/S0/record.json">archived anchors</a>
+    <span>·</span> <a href="../README.md">README</a>
+    <span>·</span> <a href="../NOTICE.md">NOTICE (engine provenance)</a>
+    <span>·</span> <a href="../CITATION.cff">how to cite</a>
+    <span>·</span> <a href="../data/envelope.json">envelope.json</a>
+    <span>·</span> <a href="../envelope/parameter_envelope.yaml">envelope source (YAML)</a>
+  </nav>
+
+  <p class="status" id="load-status" data-layer="HEADER">loading payloads&hellip;</p>
+</header>
+
+<main>
+
+<section id="sec-controls" data-layer="ENVELOPE" aria-labelledby="h-controls">
+  <h2 id="h-controls"><span class="secnum">1</span> Your parameters
+    <span class="badge badge-env layer-badge">ENVELOPE (documented ranges + justified extensions)</span></h2>
+  <p>One control per sampled entry of the envelope, with its range, its provenance letter
+    (<abbr title="site datum (D. Paliulis consultation, 2026-07-11)">S+</abbr>,
+    <abbr title="verified published value, used as published">L</abbr>,
+    <abbr title="adopted value lying inside a confirmed published range">L~</abbr>,
+    <abbr title="adopted assumption for E1; no external source">A</abbr>) and its cite. A value
+    only becomes a result when you move it &mdash; the layers below recompute as you type.</p>
+  <p class="note">No parameter in this envelope is calibrated to any site. <span
+    id="entries-note"></span></p>
+  <div id="control-groups"></div>
+  <p class="row"><button type="button" id="reset-all">Reset every control to its adopted value</button>
+    <span class="modified-count" id="modified-count"></span></p>
+  <details id="frozen-box"><summary>Frozen entries (not sampled, and why)</summary>
+    <ul id="frozen-list"></ul></details>
+  <details id="branches-box"><summary>Named branches (documented, outside the envelope)</summary>
+    <ul id="branch-list"></ul></details>
+</section>
+
+<section id="sec-l1" data-layer="L1" aria-labelledby="h-l1">
+  <h2 id="h-l1"><span class="secnum">2</span> L1 &mdash; exact, closed form
+    <span class="badge badge-exact layer-badge">EXACT (closed form, computed in this browser)</span></h2>
+  <p>No engine and no interpolation are involved here. These are the study's closed-form
+    expressions evaluated at your parameters:
+    <code>A = &Sigma;<sub>j</sub> L<sub>j</sub>&thinsp;&theta;<sub>s,j</sub></code> over sludge + peat,
+    <code>C = &Sigma;<sub>j</sub> L<sub>j</sub>&thinsp;&rho;<sub>b,j</sub>/1000</code>, and
+    <code>W<sub>adv</sub> = A + C&thinsp;Kd<sub>organic</sub></code>.</p>
+
+  <h3>Layer sums</h3>
+  <div id="l1-sums"></div>
+
+  <h3>The advective-flush certificate</h3>
+  <p><code>W<sub>adv</sub> &gt; W<sub>supply</sub> + B</code>, with
+    <code>W<sub>supply</sub> = q<sub>pond</sub>&thinsp;T<sub>pond</sub> +
+    q<sub>post</sub>&thinsp;(horizon &minus; T<sub>pond</sub>)</code> and
+    <code>B</code> the band stated below. The ponding head <code>h<sub>pond</sub></code> does not
+    enter <code>W<sub>supply</sub></code>; it bounds the carry-over term inside <code>B</code>.</p>
+  <div id="l1-cert"></div>
+  <p class="semantics" id="cert-semantics">certified retained means stripping cannot complete &mdash;
+    not that the metal stays at background (<strong>enrichment occurs</strong>)</p>
+
+  <h3>Regime map per metal</h3>
+  <p>Horizontal axis: the water supplied over the horizon, <code>W<sub>supply</sub></code> (metres;
+    an upper bound on what the column can take in &mdash; runoff and pond storage shed the rest).
+    Vertical axis: the metal's organic Kd (L/kg). The shaded region is where your parameters
+    satisfy the certificate.</p>
+  <div id="l1-maps"></div>
+
+  <h3>Initial condition: direction of the day-182 response</h3>
+  <p>At a fixed parameter point the day-182 peat response is affine in the initial-condition ratio
+    <code>R = C0*/C<sub>b</sub></code>:
+    <code>P(R) = f<sub>s</sub>&thinsp;R + f<sub>b</sub></code>, P in percent of the horizon's own
+    background. The coefficients come from the study's four control runs; both LAND&nbsp;20-2005
+    editions are carried as separate named branches and are never pooled.</p>
+  <div id="l1-ic"></div>
+</section>
+
+<section id="sec-l2" data-layer="L2" aria-labelledby="h-l2">
+  <h2 id="h-l2"><span class="secnum">3</span> L2 &mdash; experimental: nearby archived runs
+    <span class="badge badge-flag layer-badge" id="l2-badge">EXPERIMENTAL (not a prediction)</span></h2>
+  <div id="l2-status"></div>
+  <div id="l2-body">
+    <p>What the archived engine runs measured at the points nearest yours, reported as a bracket
+      &mdash; never as a single number. The nearest run, the distance and the per-parameter
+      differences are in layer 4.</p>
+    <div id="l2-brackets"></div>
+    <details><summary>How the bracket is computed, and what it is not</summary>
+      <div id="l2-method"></div></details>
+  </div>
+</section>
+
+<section id="sec-l2b" data-layer="L2b" aria-labelledby="h-l2b">
+  <h2 id="h-l2b"><span class="secnum">4</span> L2b &mdash; dense grids: exact on the slice
+    <span class="badge badge-disc layer-badge" id="l2b-badge">EXACT ON THE SLICE (every lattice point is a real run)</span></h2>
+  <div id="l2b-status"></div>
+  <div id="l2b-body">
+    <p class="row"><label for="l2b-plane">plane:</label>
+      <select id="l2b-plane" aria-label="dense-grid plane"></select>
+      <span class="note" id="l2b-slice"></span></p>
+    <div id="l2b-snap"></div>
+    <div id="l2b-run"></div>
+    <h3>The lattice, metal by metal</h3>
+    <div id="l2b-lattice"></div>
+  </div>
+</section>
+
+<section id="sec-l3" data-layer="L3" aria-labelledby="h-l3">
+  <h2 id="h-l3"><span class="secnum">5</span> L3 &mdash; disclosure
+    <span class="badge badge-disc layer-badge">EACH BLOCK BELOW CARRIES ITS OWN BADGE</span></h2>
+  <div id="l3-body">
+    <div id="l3-nearest"></div>
+    <h3>The per-parameter difference to the nearest run</h3>
+    <div id="l3-diff"></div>
+    <h3>Reproduce your point exactly</h3>
+    <div id="l3-command"></div>
+    <div id="l3-heldout"></div>
+    <div id="l3-anchors"></div>
+    <h3>Two populations, and the geometry restriction</h3>
+    <div id="l3-populations"></div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p id="self-audit" class="audit">self-check pending</p>
+  <p>Layers: <span class="badge badge-exact">EXACT</span> closed form, computed here;
+    <span class="badge badge-flag">EXPERIMENTAL</span> the nearby-runs bracket, a navigation
+    aid, never a result;
+    <span class="badge badge-disc">EXACT ON THE SLICE</span> dense grids, where every
+    lattice point is a real archived run;
+    <span class="badge badge-disc">ARCHIVED</span> a fact read from a run record or a payload;
+    <span class="badge badge-exact">COMPUTED IN THIS BROWSER</span> exact arithmetic on
+    another block's numbers (the distances, differences and the snap).
+    Sub-floor values are shown as &ldquo;below floor (x.xx&nbsp;%)&rdquo; and never as a
+    magnitude. Provenance letters: S+ site datum, L published, L~ inside a published range,
+    A adopted assumption with no source.</p>
+  <p>Data: <a href="../data/envelope.json">envelope</a>,
+    <a href="../data/screen.json">analytic screen</a>,
+    <a href="../data/direction.json">direction model</a>,
+    <a href="../data/ensemble.json.gz">archive</a>,
+    <a href="../data/grids.json.gz">dense grids</a> (<span class="gz-note"></span>).
+    Licence: code MIT, data CC-BY-4.0 (see the repository).</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,598 @@
+# =============================================================================
+# E1 NO-SLUDGE CONTROL (run R1) -- derived from config/e1_s0.yaml, 2026-08-12
+# =============================================================================
+# PROVENANCE OF THIS FILE. It is a byte-for-byte copy of config/e1_s0.yaml
+# (md5 ed7b2f7c4e49698a28c91ed4f83befd2 at the moment of copying) with exactly
+# four edits, all of them recorded in place with an "R1 CONTROL" marker:
+#   1. scenario_id: S0 -> S0_nosludge          (so the run lands in its own
+#      runs/S0_nosludge/<timestamp>/ workspace and cannot overwrite
+#      runs/S0/20260730T102612Z/);
+#   2. description: rewritten to state what this run is and is not;
+#   3. initial_conditions.solute_solid_phase_mg_per_kg.sludge_C0star
+#      := background_Cb  -- THE ONLY PHYSICAL EDIT;
+#   4. initial_conditions.aqueous_expected_mg_per_L.sludge re-derived to match
+#      edit 3 (a self-check target, not a simulation input), plus the two
+#      provenance status letters for C0* downgraded from S-dagger to A because
+#      the number here is a control assignment, not the site measurement.
+# Everything else -- geometry, hydraulics, Kd, transport, boundary conditions,
+# time discretization, solver flags, engine block -- is untouched. A mechanical
+# diff against config/e1_s0.yaml is the check; it is reported in
+# runs/R1_nosludge_analysis_20260812.md.
+#
+# THE HEADER BELOW IS INHERITED FROM e1_s0.yaml AND IS TRUE OF EVERY VALUE
+# EXCEPT THE FOUR EDITS LISTED ABOVE. In particular, its sentence "nothing here
+# is invented" does NOT cover the sludge_C0star row of this file, which is a
+# deliberate experimental override and is graded A, not S-dagger.
+# =============================================================================
+#
+# Source of truth: articles/Dainiaus/model/model_description.tex, Section 10
+#   "First exploratory run (E1)" (lines 1571-2076), tables tab:e1-geom,
+#   tab:e1-hydro, tab:e1-R, tab:e1-aqic, tab:e1-scen, and the assumption
+#   registry tab:e1-registry (A1-A15). Every numeric value below is
+#   transcribed verbatim from that source; nothing here is invented or
+#   rounded beyond what the document itself prints. Each field's comment
+#   cites the table/equation/assumption tag it comes from.
+#
+# Status flags (as in the document): S-dagger = site datum (D. Paliulis
+# consultation, 2026-07-11); A = adopted assumption for E1; L = literature
+# value; L~ = adopted value inside a confirmed literature range.
+#
+# Units: length = m, time = days (HYDRUS-1D Block A: LUnit=m, TUnit=days).
+# Solute concentration unit: mg/L === g/m^3 (aqueous). With linear
+# equilibrium sorption (beta=1, nu=0) and zero decay (lambda_i=0), this
+# concentration unit is self-consistent throughout the transport equation,
+# so no further conversion is needed for cTop/cBot/initial concentrations.
+#
+# HYDRUS-1D solute-block unit convention (independent of LUnit=m): the
+# engine's Bulk.D and ks (Kd) entries in SELECTOR.IN Block F are expected in
+# g/cm^3 and cm^3/g (== L/kg) respectively, and it forms the retardation
+# factor as R = 1 + bulk.d*ks/theta dimensionlessly. This was empirically
+# verified in the prior benchmark session (ks=0.260133 cm^3/g, bulk.d=1.5
+# gave R=3.000 exactly; see verification/benchmark_report.md) and is
+# re-verified analytically here against tab:e1-R (see r_expected below and
+# src/e1/checks.py::check_retardation).
+# =============================================================================
+
+scenario_id: S0_nosludge
+description: >
+  NO-SLUDGE CONTROL for the baseline scenario S0 (run R1, created 2026-08-12).
+  Byte-for-byte identical to config/e1_s0.yaml -- same column, same three
+  materials and thicknesses, same van Genuchten hydraulics, same Kd tables,
+  same grid (251 nodes), same flow and solute boundary conditions, same
+  ponding schedule (T_pond=182 d), same time discretization and solver flags,
+  same solute_ic_mode (default back_converted_theta_s) -- EXCEPT for one
+  thing: the sludge interval 0 <= z <= 0.5 m carries the SOIL BACKGROUND
+  solid-phase load C_b instead of the sludge source load C_0*.
+  .
+  WHAT THIS IS FOR. The production baseline S0 (runs/S0/20260730T102612Z)
+  predicts that at t=182 d the peaty-humic horizon has been stripped BELOW
+  its own background concentration. Two mechanisms can do that, and S0 alone
+  cannot tell them apart: (i) metal-free water infiltrating from the top
+  (cTop=0, registry A11) flushing the NATIVE background inventory downward,
+  and (ii) the sludge source above the peat altering the peat inventory.
+  In this control the sludge layer is still present hydraulically -- same
+  Ks, same retention curve, same rho_b, same Kd -- but it is chemically
+  indistinguishable from the soil background, so mechanism (ii) is switched
+  off and mechanism (i) is left untouched. The difference S0 minus this run
+  is therefore the source-driven component, and what remains in this run is
+  the background-driven (flushing) component.
+  .
+  NOT a physical scenario: a layer of 300 kg/m3 organic sediment carrying
+  exactly the sandy-soil LAND 20-2005 background is a numerical control, not
+  a site condition. It must not be reported as a predicted state of the site.
+  .
+  SIDE EFFECT ON THE INDEX. With C_0* := C_b the pristine reference of the
+  Zd index becomes Zd(z,0) = 1 everywhere (reference_sludge collapses from
+  6.071752136752137 to 1.0 = reference_soil), computed in
+  src/e1/config.py::load_config. That is the intended meaning of "no source":
+  the whole column starts at the background state.
+
+solutes: [Cr, Zn, Ni, Cu, Pb]   # fixed order everywhere; Mn excluded (Assumption ass:mn), n=5
+
+# -----------------------------------------------------------------------
+# Geometry -- sec:e1-geom, tab:e1-geom. z positive downward from sludge top.
+# -----------------------------------------------------------------------
+geometry:
+  domain_length_m: 1.5   # L_dom = hs(0.5) + 1.0 m water-table depth below soil surface
+  materials:              # top-to-bottom order == HYDRUS material index 1..3
+    - name: sludge
+      z_top_m: 0.0
+      z_bottom_m: 0.5     # A1: thickness 0.500 m (plausible range 0.2-1.0 m)
+    - name: peat
+      z_top_m: 0.5
+      z_bottom_m: 0.775   # A2: thickness 0.275 m (plausible range 0.1-0.4 m)
+    - name: sand
+      z_top_m: 0.775
+      z_bottom_m: 1.5     # derived = domain_length_m - (sludge + peat thickness)
+
+# -----------------------------------------------------------------------
+# Grid and observation nodes -- sec:e1-numerics "Grid and time step"
+# -----------------------------------------------------------------------
+grid:
+  dz_fine_m: 0.005              # z < 1.0 m (sludge, peat, upper sand)
+  dz_coarse_m: 0.01             # z >= 1.0 m
+  fine_to_coarse_depth_m: 1.0
+  expected_node_count: 251      # self-check target (200 + 50 intervals + 1)
+  # Grid Peclet dz/alphaL: 0.1 (fine) to 0.2 (coarse), both <= 2 (eq. gridpe)
+  grid_peclet_fine_expected: 0.1
+  grid_peclet_coarse_expected: 0.2
+  # Observation depths below the sludge-soil interface (z=hs=0.5 m); match
+  # field sampling intervals; all four lie within the peaty-humic horizon.
+  obs_depths_below_surface_m: [0.025, 0.075, 0.125, 0.225]
+  obs_absolute_depths_m: [0.525, 0.575, 0.625, 0.725]
+
+# -----------------------------------------------------------------------
+# Hydraulic parameters -- sec:e1-hydro, tab:e1-hydro (van Genuchten-Mualem)
+# -----------------------------------------------------------------------
+hydraulic:
+  mualem_ell: 0.5   # Mualem exponent, fixed throughout (tab:e1-hydro caption)
+  materials:
+    sludge:
+      theta_r: 0.10
+      theta_s: 0.85
+      alpha_1_per_m: 1.0
+      n_vg: 1.30
+      Ks_m_per_d: 0.65        # A5: anchor assumption (co-author's q_v=0.65 m/d)
+      rho_b_kg_per_m3: 300
+      status: "A (Ks anchor); vG set A6"
+    peat:
+      theta_r: 0.10
+      theta_s: 0.85            # L~ (Letts et al. 2000 range 0.83-0.93)
+      alpha_1_per_m: 1.3       # A7: not from a verified table
+      n_vg: 1.40                # A7: not from a verified table
+      Ks_m_per_d: 0.30          # A: hemic-like, between fibric/sapric medians of Letts et al. 2000
+      rho_b_kg_per_m3: 350
+      status: "A; theta_s L~; alpha,n A7"
+    sand:
+      theta_r: 0.045
+      theta_s: 0.43
+      alpha_1_per_m: 14.5
+      n_vg: 2.68
+      Ks_m_per_d: 7.128         # L: Carsel & Parrish 1988 Sand class (29.70 cm/h verified)
+      rho_b_kg_per_m3: 1500
+      status: "L (Carsel-Parrish Sand, n=246)"
+
+# -----------------------------------------------------------------------
+# Transport parameters -- sec:e1-transport
+# -----------------------------------------------------------------------
+transport:
+  dispersivity_L_m: 0.05                 # A12, all materials (eq. gridpe)
+  diffusion_free_water_m2_per_d: 6.05e-5  # = 7e-10 m^2/s (L, order-of-magnitude, divalent cations)
+  decay_lambda_per_d: 0.0                 # Assumption ass:decay, all metals
+  # Kd (L/kg = cm^3/g exactly as HYDRUS "ks" wants). tab:e1-R: sand values are
+  # geometric means of literature ranges (registry A9); organic ( = peat AND
+  # sludge, registry A10) = 10x sand (organic-matter sorption multiplier).
+  kd_L_per_kg:
+    sand:    {Cr: 100,  Zn: 10,  Ni: 5,   Cu: 17,  Pb: 316}
+    organic: {Cr: 1000, Zn: 100, Ni: 50,  Cu: 170, Pb: 3160}   # applies to peat AND sludge
+
+# Self-check targets only (NOT simulation inputs) -- tab:e1-R retardation
+# factors R_i = 1 + rho_b*Kd/theta_s at saturation, printed to 2-3 s.f.
+# src/e1/checks.py recomputes R from the blocks above and asserts equality
+# with these to printed precision.
+r_expected:
+  sand:   {Cr: 350,   Zn: 35.9, Ni: 18.4, Cu: 60.3, Pb: 1.10e3}
+  peat:   {Cr: 413,   Zn: 42.2, Ni: 21.6, Cu: 71.0, Pb: 1.30e3}
+  sludge: {Cr: 354,   Zn: 36.3, Ni: 18.6, Cu: 61.0, Pb: 1.12e3}
+
+# -----------------------------------------------------------------------
+# Initial conditions -- sec:e1-ibc, tab:e1-aqic, eq. e1-aqconv
+# -----------------------------------------------------------------------
+initial_conditions:
+  flow: "hydrostatic: h(z,0) = z - domain_length_m"   # eq. flow-ic2
+  # Solid-phase data (site data, S-dagger). Sludge column uses C0star; peat
+  # and sand soil layers use the common background Cb (A14, same in both).
+  solute_solid_phase_mg_per_kg:
+    # R1 NO-SLUDGE CONTROL -- THE ONLY PHYSICAL EDIT IN THIS FILE.
+    # sludge_C0star is set equal to background_Cb, element by element. The
+    # production values it replaces (config/e1_s0.yaml, S-dagger site data,
+    # D. Paliulis consultation 2026-07-11) were
+    #     {Cr: 20.8, Zn: 41.4, Ni: 35.7, Cu: 17.1, Pb: 40.5}
+    # so the per-metal enrichment ratios C0*/Cb that are being removed are
+    #     Cr 0.6933, Zn 1.5923, Ni 2.9750, Cu 2.1111, Pb 2.7000
+    # (computed 2026-08-12 from the two rows of config/e1_s0.yaml).
+    # NOTE for Cr: its ratio is BELOW one -- the measured sludge is poorer in
+    # Cr than the soil background -- so removing the "source" RAISES the Cr
+    # load of the sludge interval. Cr is a sink in S0, not a source, and the
+    # control therefore moves it in the opposite direction to the other four.
+    sludge_C0star: {Cr: 30.0, Zn: 26.0, Ni: 12.0, Cu: 8.1,  Pb: 15.0}
+    background_Cb: {Cr: 30.0, Zn: 26.0, Ni: 12.0, Cu: 8.1,  Pb: 15.0}
+  # Self-check targets only (NOT simulation inputs) -- tab:e1-aqic aqueous-
+  # equivalent initial concentrations from eq. e1-aqconv, mg/L = g/m^3,
+  # printed to 3 s.f. src/e1/checks.py recomputes from the solid-phase data
+  # above plus each material's rho_b/theta_s/Kd and asserts equality.
+  aqueous_expected_mg_per_L:
+    # sludge row RE-DERIVED for this control (it is a self-check target, not a
+    # simulation input; checks.py::check_solute_ic compares it to the value
+    # build_grid stores, rtol=1%). It can no longer be the tab:e1-aqic row,
+    # because that row is the aqueous equivalent of C_0*, and this run does not
+    # use C_0*. Values below = eq. e1-aqconv evaluated at theta = theta_s with
+    # the SLUDGE material's own rho_b = 300 kg/m3, theta_s = 0.85 and the
+    # organic Kd class, applied to C_b:
+    #     C_aq = rho_b * C_b * 1e-3 / (theta_s + rho_b * Kd * 1e-3)
+    # Produced 2026-08-12 by src/e1/config.py::Material.aqueous_ic_mg_per_L on
+    # config/e1_s0.yaml's own material and Kd blocks (6 s.f.); NOT transcribed
+    # from any table. They differ slightly from the peat row below only because
+    # rho_b differs (300 vs 350 kg/m3): the ratio C_aq(sludge)/C_aq(peat) at the
+    # SAME C_b runs from 0.992339 (Ni) to 0.999872 (Pb), i.e. the sludge and the
+    # peat start within 0.8% of each other in aqueous terms but NOT identical.
+    # (Cr 0.999596, Zn 0.996064, Ni 0.992339, Cu 0.997658, Pb 0.999872; computed
+    # 2026-08-12 with Material.aqueous_ic_mg_per_L on both materials.)
+    sludge: {Cr: 0.0299152, Zn: 0.252836, Ni: 0.227129, Cu: 0.0468660, Pb: 0.00474258}
+    peat:   {Cr: 0.0299, Zn: 0.254, Ni: 0.229, Cu: 0.0470, Pb: 0.00474}
+    sand:   {Cr: 0.299,  Zn: 2.53,  Ni: 2.27,  Cu: 0.469,  Pb: 0.0474}
+
+# -----------------------------------------------------------------------
+# Boundary conditions -- sec:e1-ibc "Forcing, flow and transport
+# initial/boundary conditions", eq. flow-bc-top, eq. qtop-phased
+# -----------------------------------------------------------------------
+boundary_conditions:
+  top_flow:
+    # Primary encoding: atmospheric BC with surface water layer.
+    # KodTop=-1 as written (engine promotes internally to -4 because
+    # AtmInf=.true.; verified in engine/src/INPUT.FOR::BasInf and
+    # WATFLOW.FOR::Shift/WatFlow, and manual Sec. 10.3 Tables 10.2-10.3).
+    encoding: atmospheric_surface_layer
+    lWLayer: true
+    h_pond_m: 0.05              # A15 (hCritS), range 0-0.3 m
+    T_pond_d: 182                # A3 baseline (sampling moment; sensitivity 60 d, and 3650 d = S4)
+    prec_ponded_m_per_d: 0.65    # supply exceeding column transmissivity -> pond maintained at hCritS
+    prec_postpond_m_per_d: 0.00055  # A4: q_top=0.55 mm/d ~200 mm/yr mean net infiltration, Lithuania
+    rSoil_m_per_d: 0.0            # no evaporation modeled in E1
+    hCritA_m: 100000.0            # "large" (disables the dry/evaporation-limit switch); ws_r1 convention
+  bottom_flow:
+    type: constant_head_dirichlet   # KodBot=+1 (manual Table 10.1: Specified Head Boundary)
+    h_m: 0.0                         # water table (S-dagger) at z=domain_length_m
+  top_solute:
+    type: cauchy                     # kTopCh=-1 (manual Table 12.6); homogeneous since cTop=0
+    cTop_mg_per_L: {Cr: 0.0, Zn: 0.0, Ni: 0.0, Cu: 0.0, Pb: 0.0}   # A11: clean ponded/rain water
+  bottom_solute:
+    type: zero_gradient              # kBotCh=0 ("continuous concentration profile", manual Table 12.6)
+  tPulse_d: 3650                     # = tMax (source is continuous, not pulsed)
+
+# -----------------------------------------------------------------------
+# Time discretization -- sec:e1-numerics "Output specification and
+# numerical settings", eq. e1-dt
+# -----------------------------------------------------------------------
+time:
+  tInit_d: 0.0
+  tMax_d: 3650.0
+  print_times_d: [2, 8, 30, 182, 365, 3650]   # sec:e1-numerics "Outputs"
+  dt_init_d: 1.0e-4        # recommended initial step
+  dt_min_d: 1.0e-7
+  dt_max_d: 0.061           # eq. e1-dt: R_Ni,sand(18.4)*dz(0.005)/v_sand(1.51 m/d) = 0.061 d
+  dMul: 1.3                 # adaptive step-doubling controls; not scenario-specific,
+  dMul2: 0.7                 # reused from the verified ws_r1 benchmark configuration
+  ItMin: 3
+  ItMax: 7
+  atmosph_record_interval_d: 1.0    # "ATMOSPH.IN daily records" (brief); one row per day, 1..tMax
+  tlevel_print_interval_d: 1.0      # lPrintD/tPrintInt: daily T_LEVEL.OUT/OBS_NODE.OUT resolution,
+                                      # needed to characterize emergent vTop during ponding (C-gate)
+
+# -----------------------------------------------------------------------
+# Solver flags
+# -----------------------------------------------------------------------
+solver:
+  water:
+    MaxIt: 10
+    TolTh: 0.001
+    TolH: 1.0
+  solute:
+    Epsi: 0.5        # Crank-Nicolson time weighting
+    lUpW: false        # Galerkin FE (no upstream weighting)
+    lArtD: false
+    lTDep: false
+    cTolA: 0.0
+    cTolR: 0.0
+    MaxItC: 0
+    PeCr: 2.0          # per ws_r1 pattern
+  # NS=5, independent solutes (no chain): beta=1, nu=0 (linear isotherm),
+  # kg=0 (no gas phase), all first/zero-order rate constants = 0 (no decay,
+  # lambda_i=0, Assumption ass:decay), omega=0 (no kinetic/immobile exchange,
+  # lEquil=true throughout: frac=1.0, mobile_wc=0.0 for all materials).
+  linear_isotherm: {beta: 1.0, nu: 0.0}
+  frac_equilibrium_sites: 1.0
+  mobile_water_content_fraction: 0.0
+
+# -----------------------------------------------------------------------
+# Engine
+# -----------------------------------------------------------------------
+engine:
+  exe_path_relative: "engine/bin/hydrus.exe"   # relative to the sm-migration project root
+  invocation: "hydrus.exe <workspace_dir> -1"    # exactly two args; CERTIFIED per HANDOFF memory
+
+# -----------------------------------------------------------------------
+# Provenance
+# -----------------------------------------------------------------------
+provenance:
+  source_document: "articles/Dainiaus/model/model_description.tex"
+  source_section: "Section 10, lines 1571-2076"
+  source_tables: [tab:e1-geom, tab:e1-hydro, tab:e1-R, tab:e1-aqic, tab:e1-scen, tab:e1-registry]
+  format_reference_workspace: "experiments/sm-migration/verification/ws_r1"
+  format_manual: "experiments/sm-migration/engine/doc/HYDRUS1D-4.08.pdf"
+  format_authority_source: "experiments/sm-migration/engine/src/INPUT.FOR"
+
+  # ---------------------------------------------------------------------
+  # Machine-readable per-(material, symbol) provenance map (added 2026-08-08).
+  #
+  # WHY IT EXISTS. The free-text `status:` strings on each hydraulic material
+  # ("A; theta_s L~; alpha,n A7") are unparseable, cover four symbols with one
+  # sentence, and say nothing at all about rho_b, the transport globals or the
+  # boundary data. Nothing downstream could therefore state how much of this
+  # configuration is measured and how much is adopted. This block makes that
+  # question answerable by a script (scripts/param_scope_figure.py counts the
+  # letters and refuses to draw a symbol it cannot find here).
+  #
+  # STATUS LETTERS -- exactly the four the manuscript uses; see status_letters
+  # below. "S+" is the ASCII spelling of the manuscript's S-dagger.
+  #
+  # RULE APPLIED. The letter is derived from evidence -- the assumption registry
+  # tab:e1-registry (A1-A15), the status columns of tab:e1-hydro / tab:e1-geom /
+  # tab:params, and the prose of sec:e1-hydro / sec:e1-transport / sec:e1-ibc --
+  # never from the plausibility of the number. Where the evidence does not decide
+  # a letter, the entry is "A" and the cite says so plainly. Those entries are
+  # defects the manuscript owes an answer to, not accidents of transcription;
+  # they carry the marker `unsourced: true` so they can be listed mechanically.
+  #
+  # SCOPE OF A LETTER. It grades the ORIGIN of the number, not its correctness
+  # and not its uncertainty. An "L" value can still be the wrong analogue for
+  # this site; an "A" value can still be right.
+  # ---------------------------------------------------------------------
+  status_letters:
+    "S+": "site datum (D. Paliulis consultation, 2026-07-11); written S-dagger in the manuscript"
+    "L":  "verified published value, used as published"
+    "L~": "adopted value lying inside a confirmed published range"
+    "A":  "adopted assumption for E1; no external source"
+
+  parameters:
+
+    # --- Material 1: sludge (dredged sapropel) --------------------------
+    # tab:e1-hydro status column: "A (Ks anchor)". Registry A6 covers the van
+    # Genuchten SET only; A5 covers Ks. Nothing covers rho_b.
+    sludge:
+      z_bottom_m:
+        status: "A"
+        cite: "registry A1: sludge thickness 0.500 m adopted, no deposit-depth datum (plausible 0.2-1.0 m); tab:e1-geom status A"
+      theta_r:
+        status: "A"
+        cite: "registry A6: sludge van Genuchten set adopted (organic-rich fine sediment; no site retention curve)"
+      theta_s:
+        status: "A"
+        cite: "registry A6: sludge van Genuchten set adopted (organic-rich fine sediment; no site retention curve)"
+      alpha_1_per_m:
+        status: "A"
+        cite: "registry A6: sludge van Genuchten set adopted (organic-rich fine sediment; no site retention curve)"
+      n_vg:
+        status: "A"
+        cite: "registry A6: sludge van Genuchten set adopted (organic-rich fine sediment; no site retention curve)"
+      Ks_m_per_d:
+        status: "A"
+        cite: "registry A5, anchor assumption: adopted so that saturated sludge at a unit gradient transmits the S+ reference flux q_ref = q_v (tab:params, D. Paliulis 2026-07-11). The DATUM is the flux; the conductivity is inferred from it."
+      rho_b_kg_per_m3:
+        status: "A"
+        cite: "no external source identified; provisional. Registry A6 covers the van Genuchten set only (theta_r, theta_s, alpha, n_vg) and tab:e1-hydro assigns no status to rho_b."
+        unsourced: true
+      Kd_L_per_kg:
+        status: "A"
+        cite: "registry A10: the organic class (peat AND sludge) is 10x the sand class; the factor of ten is itself an assumption, qualitatively supported by the >30% organic-matter class of Sheppard & Thibault 1990"
+      solid_phase_C0star_mg_per_kg:
+        status: "A"
+        cite: "R1 CONTROL OVERRIDE, 2026-08-12: NOT the site datum. In config/e1_s0.yaml this entry is S-dagger (D. Paliulis consultation 2026-07-11, tab:e1-aqic). Here it is deliberately overwritten with the soil background C_b so that the sludge interval carries no excess metal. It is an experimental-design decision and grades A. The S-dagger values it replaces are recorded in the comment on initial_conditions.solute_solid_phase_mg_per_kg."
+        control_override: true
+
+    # --- Material 2: peat (peaty-humic horizon) -------------------------
+    # tab:e1-hydro status column: "A; theta_s L~". Registry A7 covers alpha and
+    # n_vg only, and states explicitly that they are NOT from a verified table.
+    peat:
+      z_bottom_m:
+        status: "A"
+        cite: "registry A2: peat thickness 0.275 m taken from the 0-27.5 cm field-sampling window (plausible 0.1-0.4 m); tab:e1-geom status A"
+      theta_r:
+        status: "A"
+        cite: "no external source identified; provisional. Registry A7 covers alpha and n_vg only, theta_s is L~, and tab:e1-hydro assigns no status to the peat theta_r."
+        unsourced: true
+      theta_s:
+        status: "L~"
+        cite: "Letts et al. 2000: 0.85 lies inside the confirmed peat porosity range 0.83-0.93 (sec:e1-hydro, tab:e1-hydro status L~)"
+      alpha_1_per_m:
+        status: "A"
+        cite: "registry A7: hemic-peat analogue; sec:e1-hydro states these are adopted and explicitly NOT taken from a verified table (the exact Letts et al. 2000 van Genuchten set is pending)"
+      n_vg:
+        status: "A"
+        cite: "registry A7: hemic-peat analogue; sec:e1-hydro states these are adopted and explicitly NOT taken from a verified table (the exact Letts et al. 2000 van Genuchten set is pending)"
+      Ks_m_per_d:
+        status: "A"
+        cite: "sec:e1-hydro: adopted (A) as a hemic-like value between the confirmed fibric (~24 m/d) and sapric (~0.009 m/d) median conductivities of Letts et al. 2000"
+      rho_b_kg_per_m3:
+        status: "A"
+        cite: "no external source identified; provisional. No registry entry and no status column covers the peat bulk density."
+        unsourced: true
+      Kd_L_per_kg:
+        status: "A"
+        cite: "registry A10: the organic class (peat AND sludge) is 10x the sand class; the factor of ten is itself an assumption, qualitatively supported by the >30% organic-matter class of Sheppard & Thibault 1990"
+      solid_phase_Cb_mg_per_kg:
+        status: "A"
+        cite: "registry A14: no organic-horizon background is available, so the peaty-humic layer is ASSIGNED the sandy-soil background. The values are S+ (sec:e1-ibc); their transfer to peat is the assumption graded here."
+
+    # --- Material 3: medium sand ----------------------------------------
+    # tab:e1-hydro status column: "L" -- the Carsel-Parrish Sand class, verified
+    # against the original paper (registry A8). rho_b is not part of that class.
+    sand:
+      z_bottom_m:
+        status: "A"
+        cite: "tab:e1-geom: derived, not adopted -- z_bottom = L_dom minus the two upper thicknesses, so it inherits registry A1 and A2; L_dom = h_s + d_wt with d_wt = 1.0 m S+ (tab:params)"
+      theta_r:
+        status: "L"
+        cite: "Carsel & Parrish 1988, Sand class (n = 246), verified against the original paper; registry A8"
+      theta_s:
+        status: "L"
+        cite: "Carsel & Parrish 1988, Sand class (n = 246), verified against the original paper; registry A8"
+      alpha_1_per_m:
+        status: "L"
+        cite: "Carsel & Parrish 1988, Sand class (n = 246), verified against the original paper; registry A8"
+      n_vg:
+        status: "L"
+        cite: "Carsel & Parrish 1988, Sand class (n = 246), verified against the original paper; registry A8"
+      Ks_m_per_d:
+        status: "L"
+        cite: "Carsel & Parrish 1988, Sand class (n = 246): the reported 29.70 cm/h equals 712.8 cm/d = 7.128 m/d, verified in sec:e1-hydro; registry A8"
+      rho_b_kg_per_m3:
+        status: "A"
+        cite: "no external source identified; provisional. tab:params marks rho_b as S (site-specific, to be supplied by the field campaign) with the indicative value ~1500 kg/m3; no measurement exists yet and no publication is cited, so the number in use is an adopted typical value."
+        unsourced: true
+      Kd_L_per_kg:
+        status: "A"
+        cite: "registry A9: geometric means of the literature ranges recorded in the project handoff (per-metal ranges in tab:e1-R and tab:params, status L). The ranges' primary source is not cited in the manuscript."
+      solid_phase_Cb_mg_per_kg:
+        status: "S+"
+        cite: "site data, sec:e1-ibc: the soil background C_b,i is an S-dagger value (sandy-soil LAND 20-2005 background, D. Paliulis consultation 2026-07-11); reprinted in tab:e1-aqic"
+
+    # --- Quantities constant over the whole domain ----------------------
+    global:
+      domain_length_m:
+        status: "A"
+        cite: "tab:params: L = h_s + d_wt, status A/derived. d_wt = 1.0 m below the SOIL surface is S+; h_s = 0.50 m is registry A1, so the sum is no better than A."
+      dispersivity_L_m:
+        status: "A"
+        cite: "registry A12 / tab:params: typical column-scale value for a ~1 m profile; no site measurement. Also sets the grid Peclet number (eq. gridpe)."
+      diffusion_free_water_m2_per_d:
+        status: "L"
+        cite: "tab:params: D_m,i = 7e-10 m2/s for every metal, an order-of-magnitude literature value for divalent cations, status L. No primary reference is cited in the manuscript for this number; 7e-10 m2/s x 86400 s/d = 6.048e-5 m2/d, entered rounded as 6.05e-5."
+        weak_citation: true
+      decay_lambda_per_d:
+        status: "A"
+        cite: "Assumption ass:decay: the five elements are stable and not biodegraded, so lambda = 0 is adopted on physical grounds. NOTE: tab:params lists lambda_i as status L, which conflicts -- the value is a modelling assumption, not a published measurement, so A is used here."
+      n_metals:
+        status: "A"
+        cite: "Assumption ass:mn: manganese is measured but excluded from the index as predominantly geogenic, hence n = 5. An explicit modelling decision."
+      solutes:
+        status: "A"
+        cite: "the measured element set is site data, but the transported list is fixed by Assumption ass:mn (Mn excluded), so the list as configured is a modelling decision"
+      bc_top_flow_encoding:
+        status: "A"
+        cite: "numerical encoding, not a site datum: atmospheric BC with a surface water layer (KodTop=-1, promoted internally to -4 because AtmInf=.true.), verified against engine/src/INPUT.FOR and the HYDRUS-1D manual Sec. 10.3"
+      bc_top_flow_h_pond_m:
+        status: "A"
+        cite: "registry A15: shallow standing water over the sludge during the ponded phase, adopted 0.05 m within a stated range 0-0.3 m; sets the head-type top BC (eq. flow-bc-top)"
+      bc_top_flow_T_pond_d:
+        status: "A"
+        cite: "registry A3: the sampling moment is the baseline; the real ponding duration and permanence are unknown (sensitivity cases 60 d and 3650 d)"
+      bc_top_flow_prec_ponded_m_per_d:
+        status: "S+"
+        cite: "tab:params: q_ref = 0.65 m/d (7.52e-6 m/s), status S-dagger, the co-author's ponded specific discharge q_v (D. Paliulis consultation 2026-07-11); used here as the ponded-phase supply rate"
+      bc_top_flow_prec_postpond_m_per_d:
+        status: "A"
+        cite: "registry A4: 0.55 mm/d, i.e. ~200 mm/yr mean net infiltration for Lithuania, order of magnitude only"
+      bc_top_flow_rSoil_m_per_d:
+        status: "A"
+        cite: "modelling scope decision: no evaporation is represented in E1. Not itemised in the assumption registry."
+        unsourced: true
+      bc_top_flow_hCritA_m:
+        status: "A"
+        cite: "numerical switch, not a physical parameter: a 'large' value disables the dry/evaporation-limit branch; convention taken from the verified ws_r1 benchmark workspace"
+      bc_bottom_flow_h_m:
+        status: "S+"
+        cite: "the water table sits 1.0 m below the soil surface (d_wt, tab:params status S-dagger), i.e. h = 0 exactly at z = L_dom; KodBot=+1 constant-head Dirichlet"
+      bc_top_solute_type:
+        status: "A"
+        cite: "numerical form, not a site datum: Cauchy (kTopCh=-1, HYDRUS-1D manual Table 12.6), homogeneous here because cTop = 0"
+      bc_bottom_solute_type:
+        status: "A"
+        cite: "numerical outflow condition: zero gradient (kBotCh=0, 'continuous concentration profile', HYDRUS-1D manual Table 12.6); a modelling choice, not a site datum"
+
+    # --- Per-solute quantities (depth-orthogonal) -----------------------
+    # Keyed by solute so that adding a sixth metal to `solutes` fails the
+    # coverage assertion instead of silently drawing an ungraded cell.
+    # Kd_sand carries the literature range it is the geometric mean of, so the
+    # A9 rationale is testable rather than merely asserted.
+    per_solute:
+      Cr:
+        Kd_sand:
+          status: "A"
+          cite: "registry A9: geometric mean of the tab:e1-R literature range for Cr(III); the range's primary source is not cited in the manuscript"
+          range_L_per_kg: [10, 1000]
+        Kd_organic:
+          status: "A"
+          cite: "registry A10: 10x the sand value; the multiplier is itself an assumption"
+        C0star:
+          status: "A"
+          cite: "R1 CONTROL OVERRIDE, 2026-08-12: set equal to Cb, so the sludge carries no excess of this metal. In config/e1_s0.yaml this is the S-dagger site datum; here it is an experimental-design decision and grades A."
+          control_override: true
+        Cb:
+          status: "S+"
+          cite: "site datum, sec:e1-ibc and tab:e1-aqic (soil solid-phase background); its transfer to the peat horizon is registry A14"
+        Cin:
+          status: "A"
+          cite: "registry A11: clean rain/pond water assumed, so the inflow concentration is zero and metals enter only from the sludge inventory"
+      Zn:
+        Kd_sand:
+          status: "A"
+          cite: "registry A9: geometric mean of the tab:e1-R literature range for Zn; the range's primary source is not cited in the manuscript"
+          range_L_per_kg: [1, 100]
+        Kd_organic:
+          status: "A"
+          cite: "registry A10: 10x the sand value; the multiplier is itself an assumption"
+        C0star:
+          status: "A"
+          cite: "R1 CONTROL OVERRIDE, 2026-08-12: set equal to Cb, so the sludge carries no excess of this metal. In config/e1_s0.yaml this is the S-dagger site datum; here it is an experimental-design decision and grades A."
+          control_override: true
+        Cb:
+          status: "S+"
+          cite: "site datum, sec:e1-ibc and tab:e1-aqic (soil solid-phase background); its transfer to the peat horizon is registry A14"
+        Cin:
+          status: "A"
+          cite: "registry A11: clean rain/pond water assumed, so the inflow concentration is zero and metals enter only from the sludge inventory"
+      Ni:
+        Kd_sand:
+          status: "A"
+          cite: "registry A9: geometric mean of the tab:e1-R literature range for Ni. FLAGGED IN THE MANUSCRIPT: the adopted 5 L/kg lies BELOW the general-soil minimum 10 L/kg of Allison & Allison 2005 (EPA/600/R-05/074), so a texture-specific check is required."
+          range_L_per_kg: [0.5, 50]
+        Kd_organic:
+          status: "A"
+          cite: "registry A10: 10x the sand value; the multiplier is itself an assumption"
+        C0star:
+          status: "A"
+          cite: "R1 CONTROL OVERRIDE, 2026-08-12: set equal to Cb, so the sludge carries no excess of this metal. In config/e1_s0.yaml this is the S-dagger site datum; here it is an experimental-design decision and grades A."
+          control_override: true
+        Cb:
+          status: "S+"
+          cite: "site datum, sec:e1-ibc and tab:e1-aqic (soil solid-phase background); its transfer to the peat horizon is registry A14"
+        Cin:
+          status: "A"
+          cite: "registry A11: clean rain/pond water assumed, so the inflow concentration is zero and metals enter only from the sludge inventory"
+      Cu:
+        Kd_sand:
+          status: "A"
+          cite: "registry A9: geometric mean of the tab:e1-R literature range for Cu, rounded from 17.32 to 17; the range's primary source is not cited in the manuscript"
+          range_L_per_kg: [1, 300]
+        Kd_organic:
+          status: "A"
+          cite: "registry A10: 10x the sand value; the multiplier is itself an assumption"
+        C0star:
+          status: "A"
+          cite: "R1 CONTROL OVERRIDE, 2026-08-12: set equal to Cb, so the sludge carries no excess of this metal. In config/e1_s0.yaml this is the S-dagger site datum; here it is an experimental-design decision and grades A."
+          control_override: true
+        Cb:
+          status: "S+"
+          cite: "site datum, sec:e1-ibc and tab:e1-aqic (soil solid-phase background); its transfer to the peat horizon is registry A14"
+        Cin:
+          status: "A"
+          cite: "registry A11: clean rain/pond water assumed, so the inflow concentration is zero and metals enter only from the sludge inventory"
+      Pb:
+        Kd_sand:
+          status: "A"
+          cite: "registry A9: geometric mean of the tab:e1-R literature range for Pb, rounded from 316.23 to 316; the range's primary source is not cited in the manuscript"
+          range_L_per_kg: [50, 2000]
+        Kd_organic:
+          status: "A"
+          cite: "registry A10: 10x the sand value; the multiplier is itself an assumption"
+        C0star:
+          status: "A"
+          cite: "R1 CONTROL OVERRIDE, 2026-08-12: set equal to Cb, so the sludge carries no excess of this metal. In config/e1_s0.yaml this is the S-dagger site datum; here it is an experimental-design decision and grades A."
+          control_override: true
+        Cb:
+          status: "S+"
+          cite: "site datum, sec:e1-ibc and tab:e1-aqic (soil solid-phase background); its transfer to the peat horizon is registry A14"
+        Cin:
+          status: "A"
+          cite: "registry A11: clean rain/pond water assumed, so the inflow concentration is zero and metals enter only from the sludge inventory"

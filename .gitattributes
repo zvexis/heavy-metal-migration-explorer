@@ -1,0 +1,5 @@
+# MANIFEST.json records the sha256 of every shipped file, and the anchor
+# configs are hashed into the run records: a checkout must reproduce the
+# exported bytes exactly. Disable end-of-line conversion, which would otherwise
+# rewrite the CRLF files that were shipped as they were produced.
+* -text

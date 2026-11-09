@@ -1,0 +1,63 @@
+# CITATION.cff -- Citation File Format (CFF).
+#
+# STATUS: the joint paper cited under `preferred-citation` is NOT YET
+# PUBLISHED. Its title is a PLACEHOLDER (marked in brackets) and its status is
+# "in preparation"; on acceptance this entry will be updated with the journal,
+# volume, pages and DOI, and `status` becomes published. Until then, cite the
+# repository itself (the top-level fields below).
+#
+# AUTHORS: both authors of the joint paper agreed to the publication of this
+# model-only tree on 2026-10-03 (see NOTICE.md, "Publication status"); the
+# only remaining clearance is the engine's redistribution terms, and no engine
+# material ships either way.
+#
+# Affiliations are given at institution level only; the department line and
+# the final author list will be confirmed with the published version.
+cff-version: 1.2.0
+message: >-
+  If you use this parameter explorer, its envelope or its records, please cite
+  the repository below; when the joint paper is accepted, please cite that as
+  well.
+title: >-
+  SM-migration parameter explorer: parameter envelope, closed-form retention
+  certificate and archived engine ensemble for heavy metals in a
+  sludge-peat-sand stack
+abstract: >-
+  A model-only artefact: the parameter envelope with per-entry provenance, the
+  closed-form advective-flush certificate, the archived HYDRUS-1D ensemble as
+  compact records (basis, anchors and held-out runs), and a static web app
+  that lets a reader substitute their own parameters. No parameter is
+  calibrated to any site.
+authors:
+  - family-names: Bugajev
+    given-names: Andrej
+    affiliation: Vilnius Gediminas Technical University (VILNIUS TECH)
+  - family-names: Paliulis
+    given-names: Dainius
+    affiliation: Vilnius Gediminas Technical University (VILNIUS TECH)
+year: 2026
+type: software
+license: MIT
+keywords:
+  - heavy-metal transport
+  - parameter envelope
+  - robustness
+  - HYDRUS-1D
+  - retention certificate
+  - reproducible research
+preferred-citation:
+  type: article
+  # PLACEHOLDER TITLE: replace with the final title on acceptance.
+  title: >-
+    [provisional title, to be finalised on acceptance] Parameter-envelope
+    robustness of heavy-metal retention in a sludge-peat-sand stack
+  authors:
+    - family-names: Bugajev
+      given-names: Andrej
+      affiliation: Vilnius Gediminas Technical University (VILNIUS TECH)
+    - family-names: Paliulis
+      given-names: Dainius
+      affiliation: Vilnius Gediminas Technical University (VILNIUS TECH)
+  year: 2026
+  # replace with `published` and add journal/volume/pages/doi on acceptance
+  status: in preparation
