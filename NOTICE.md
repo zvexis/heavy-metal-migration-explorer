@@ -42,10 +42,10 @@ This tree is a **prepared export**. Clearances (study plan section 7):
 1. **Co-author's publication agreement: CONFIRMED 2026-10-03.** Dr. D.
    Paliulis agreed to the publication of this model-only tree; nothing from
    the co-author's data or field figures ships.
-2. Written clarification of the engine's redistribution terms: **still
-   open**, and now the ONLY remaining clearance. No engine source code or
-   binary ships until it is resolved (or the analytic layer is published
-   alone).
+2. **Engine licence: settled 2026-11-09.** The rights holder states that the
+   direct computational module is GPL-3.0 (see above). No engine source code,
+   binary or manual is included in this repository. No engine-clearance
+   condition is pending.
 
 ## Provenance of the numbers
 
