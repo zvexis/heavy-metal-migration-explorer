@@ -10,7 +10,7 @@ The model is one vertical column beneath one basin. Depth `z` is positive downwa
 - peat (peaty-humic horizon): `0.50 < z ≤ 0.775 m`;
 - sand: `0.775 < z ≤ 1.50 m`.
 
-The hydraulic properties are piecewise constant in each layer; contact nodes are assigned to the shallower material. At a material contact the pressure head `h` and the water flux `q` are continuous, while the volumetric water content `θ` may jump. The bottom `z = 1.50 m` is 1.0 m below the original soil surface. No parameter is fitted to site data.
+The hydraulic properties are piecewise constant in each layer; contact nodes are assigned to the shallower material. At a material contact the pressure head `h` and the water flux `q` are continuous, while the volumetric water content `θ` may jump; aqueous concentration `C_i` and total solute flux are continuous at the contacts, while `s_i` and `R_i` may jump. The bottom `z = 1.50 m` is 1.0 m below the original soil surface. No parameter is fitted to site data.
 
 ## 2. Water-flow model
 
@@ -37,12 +37,12 @@ The initial pressure head is hydrostatic: `h(z,0) = z − L`, with `L = 1.50 m`;
 
 For water flow the top boundary is a prescribed ponding head `h(0,t) = h_pond` for `0 ≤ t ≤ T_pond`; in HYDRUS-1D it is encoded as an atmospheric boundary with a surface water layer, with a ponded precipitation supply `q_pond = 0.65 m d⁻¹` maintaining the surface layer. For `t > T_pond` (the prescribed ponding interval, not a modelled drain-out event) the top boundary switches to a prescribed downward net infiltration flux `q(0,t) = q_post`; no evaporation is represented. The bottom boundary is fixed-head at the water table, `h(L,t) = 0`, and water leaves at that boundary.
 
-## 3. Solute-transport model (Variant 1)
+## 3. Solute-transport model
 
-Five metals are transported separately as Variant 1: Cr, Zn, Ni, Cu and Pb. For metal `i`, let `C_i(z,t)` be aqueous concentration (kg m⁻³), `s_i` sorbed mass per unit dry solid mass (kg kg⁻¹), `ρ_b` dry bulk density (kg m⁻³), `D_i` the hydrodynamic dispersion coefficient, `K_d,i` the distribution coefficient (L kg⁻¹) and `λ_i` the first-order decay constant (d⁻¹). The conservative transport equation is:
+Five metals are transported separately: Cr, Zn, Ni, Cu and Pb. For metal `i`, let `C_i(z,t)` be aqueous concentration (kg m⁻³), `s_i` sorbed mass per unit dry solid mass (kg kg⁻¹), `ρ_b` dry bulk density (kg m⁻³), `D_i` the hydrodynamic dispersion coefficient, `K_d,i` the distribution coefficient (L kg⁻¹) and `λ_i^w` the dissolved-phase first-order decay constant (d⁻¹); the sorbed phase does not decay. The conservative transport equation is:
 
 ```
-∂(θ C_i + ρ_b s_i)/∂t = ∂/∂z ( θ D_i ∂C_i/∂z ) − ∂/∂z ( q C_i ) − λ_i ( θ C_i + ρ_b s_i )
+∂(θ C_i + ρ_b s_i)/∂t = ∂/∂z ( θ D_i ∂C_i/∂z ) − ∂/∂z ( q C_i ) − λ_i^w θ C_i
 ```
 
 with linear equilibrium sorption, retardation and dispersion:
@@ -52,10 +52,10 @@ s_i = ( K_d,i / 1000 ) C_i
 R_i = 1 + ρ_b ( K_d,i / 1000 ) / θ
 θ D_i = α_L |q| + θ D_m,i τ(θ)
 τ(θ) = θ^(7/3) / θs^2
-λ_i = 0
+λ_i^w = 0
 ```
 
-`α_L` (m) is the longitudinal dispersivity, `D_m,i` (m² d⁻¹) is the free-water molecular diffusion coefficient and `τ` is the Millington–Quirk tortuosity factor. The divisor 1000 converts `K_d,i` from L kg⁻¹ to m³ kg⁻¹ when `C_i` is in kg m⁻³. The model has no decay, no immobile water and no non-equilibrium sorption; all equilibrium sorption sites are mobile (`frac = 1`).
+`α_L` (m) is the longitudinal dispersivity, `D_m,i` (m² d⁻¹) is the free-water molecular diffusion coefficient and `τ` is the Millington–Quirk tortuosity factor. The divisor 1000 converts `K_d,i` from L kg⁻¹ to m³ kg⁻¹ when `C_i` is in kg m⁻³. The dissolved-phase decay rate is zero for all five metals, so no decay sink is active; the sorbed phase does not decay. The model has no immobile water and no non-equilibrium sorption; all equilibrium sorption sites are mobile (`frac = 1`).
 
 ## 4. Initial concentrations and solute boundary conditions
 
@@ -65,7 +65,7 @@ The solid-phase sludge concentration `C0*` and soil background `Cb` (mg kg⁻¹)
 C_i^aq = 10^−6 ρ_b C_i^s / ( θs + ρ_b K_d,i / 1000 )      (kg m⁻³)
 ```
 
-where `C_i^s = C0*_i` in the 0.50 m sludge layer and `C_i^s = Cb,i` in both the peat and sand soil layers. The equivalent in mg L⁻¹ is `10^−3 ρ_b C_i^s / (θs + ρ_b K_d,i/1000)`. The baseline sludge starts from the solid-phase `C0*` values; the R=1 background-sludge control (runs/anchors/S0_nosludge/) keeps all hydraulics and sets `C0* = Cb` so that it isolates the source-concentration effect only.
+where `C_i^s = C0*_i` in the 0.50 m sludge layer and `C_i^s = Cb,i` in both the peat and sand soil layers. The equivalent in mg L⁻¹ is `10^−3 ρ_b C_i^s / (θs + ρ_b K_d,i/1000)`. `θs` is the archived baseline's conversion basis. Because the initial head is hydrostatic, `θ(z,0)` is below `θs` above the water table; the realised initial total inventory is the nominal solid-phase total multiplied by `(θ(z,0) + ρ_b K_d,i/1000)/(θs + ρ_b K_d,i/1000)`, not its equilibrium equivalent at the realised water content. The archived day-0 endpoint retains the `θs` basis. The baseline sludge starts from the solid-phase `C0*` values; the R=1 background-sludge control (runs/anchors/S0_nosludge/) keeps all hydraulics and sets `C0* = Cb` so that it isolates the source-concentration effect only.
 
 At the top (`z = 0`) the solute boundary is a third-type (Cauchy) total-flux condition with clean inflow:
 
@@ -99,7 +99,7 @@ These are the single adopted values of the baseline S0, the values run in the ar
 | Cb (mg kg⁻¹) | Cr 30; Zn 26; Ni 12; Cu 8.1; Pb 15 | peat and sand | — | S+ (LAND 20-2005 values [21]) |
 | α_L (m) | 0.05 | all layers | 0.01–0.2 | A (A12) |
 | D_m (m² d⁻¹) | 6.05 × 10⁻⁵ | all solutes | 5.1 × 10⁻⁵–9.8 × 10⁻⁵ | A (A21); adopted assumption |
-| λ (d⁻¹) | 0 | all solutes | — | zero-decay assumption |
+| λ_w (d⁻¹) | 0 | all solutes | — | dissolved-phase decay; sorbed phase does not decay |
 | T_pond (d) | 182 | top boundary | 2–183 | A (A3) |
 | h_pond (m) | 0.05 | top boundary | 0–0.3 | A (A15) |
 | q_pond (m d⁻¹) | 0.65 | top precipitation during ponding | 0.05–0.65 | S+ (A5) |
@@ -121,15 +121,15 @@ HYDRUS-1D 4.08 solves the Richards and transport equations by finite elements wi
 - water solver: `MaxIt = 10`, `TolH = 1.0 m`, `TolTh = 0.001`;
 - solute solver: Crank–Nicolson weighting `Epsi = 0.5`, Galerkin finite elements without upstream weighting (`lUpW = false`), no artificial dispersion (`lArtD = false`), `PeCr = 2.0` as a time-step limiter; the linear-isotherm iteration controls are `MaxItC = 0` and `cTolA = cTolR = 0`.
 
-These are the adopted settings in `config/e1_s0.yaml`, not a claim that every value is the HYDRUS-1D code default.
+These are the adopted settings in `config/e1_s0.yaml`, not a claim that every value is the HYDRUS-1D code default. The water-solver tolerances are inherited from the project's earlier benchmark and are loose relative to the HYDRUS manual's recommendations; an archived tightening test in a saturated high-connection case returned outputs identical to six significant figures, but that check is not a guarantee for the present baseline.
 
 What the numerical checks do and do not establish:
 
-- **Grid refinement (water flux only).** Space and time were refined together at 251, 501 and 1001 nodes (ratio 2). For the median emergent ponded water flux, the observed order is 0.88 (0.8845 unrounded) and the grid-convergence index on the finest level is 0.11% (0.1142% unrounded). Three levels are one fewer than the four spacings required for formal GCI certification; the GCI belongs to the flux and does not transfer to a concentration, an index or a per-metal field. No per-metal discretisation-error estimate exists.
+- **Grid refinement (water flux only).** At the adopted baseline S0 only (κ = 0), space and time were refined together at 251, 501 and 1001 nodes (ratio 2). For the median emergent ponded water flux, the observed order is 0.88 (0.8845 unrounded) and the grid-convergence index on the finest level is 0.11% (0.1142% unrounded). Three levels are one fewer than the four spacings required for formal GCI certification; the GCI belongs to the flux and does not transfer to a concentration, an index or a per-metal field. No per-metal discretisation-error estimate exists, and no GCI is claimed for other connection-sweep cases or for the 18-axis engine ensemble.
 - **Anchor reproduction.** The adopted point reproduces the archived baseline: `ATMOSPH.IN`, `PROFILE.DAT`, `A_LEVEL.OUT` and the five solute outputs are byte-identical. The remaining numeric columns agree to printed precision; the only differences are run headers/timestamps, one elapsed-time record and 14 uninitialised `Sorb` cells (Ni, Cu at node 251) that no result column uses.
 - **Absolute solute mass-balance gate.** The criterion is `max_t |CncBalT_i(t)| ≤ 10−3 M_col,i(0)` over the printed times (six nonzero times per run), where `M_col,i(0)` is the whole-column initial inventory. Only Pb passes: overshoot factors 0.355 (baseline) and 0.4126 (R=1 control), both at or below the threshold of 1. Cr 3.0251/2.9166, Zn 5.4088/5.7902, Ni 4.7720/5.8508 and Cu 5.6806/6.0385 fail baseline/control. Pb's printed path is non-monotone, so the pass is over printed times only; the other four metals are numerically unconverged and are not interpreted.
 - **Linearity acceptance (not used for inference).** The literal planned criterion fails 29 of 52 scored cells; the coefficient-weighted variant without the printed-precision term also fails. The criterion amended with a coefficient-weighted mass-balance floor and a printed-precision term passes all 52 and the 52 scaling controls. The amendment is post hoc and has no prospective acceptance record, so no fit-derived direction, ratio or linearity result is used.
-- **Geometry admissibility.** The frozen grid cannot represent every sampled `(sludge, peat)` thickness combination: 32.78% of the 9,821 enumerated 0.005 m lattice points in that box are excluded (6,602, or 67.22%, admissible). Every engine-side fraction is a statement about the admissible subspace (18-axis engine subspace versus the 38-axis sampled envelope), not about the full envelope.
+- **Geometry admissibility.** This is an engine/grid and observation-node gating restriction with an over-strict coarse-grid breakpoint check, not a physical exclusion. The frozen grid cannot represent every sampled `(sludge, peat)` thickness combination: 32.78% of the 9,821 enumerated 0.005 m lattice points in that box are excluded (6,602, or 67.22%, admissible). Every engine-side fraction is a statement about the admissible subspace (18-axis engine subspace versus the 38-axis sampled envelope), not about the full envelope; the analytic 38-axis bound is unaffected.
 - **No field validation.** No hydraulic or sorption property of the site was measured; no parameter was calibrated. These are numerical verification checks only, not validation against field concentrations and not a site prediction.
 
 The full ensemble report is `runs/ENS_robustness_20261002.md`; the grid-convergence study is summarised above. Tables in the associated manuscript carry the same values and limits.
