@@ -9,13 +9,15 @@ sludge-peat-sand stack under a ponded water supply. It contains the parameter
 parameters), the **analytic layer** that turns those parameters into a
 retention certificate without running anything, the **archived engine
 ensemble** as compact records, and an **exact-run path** that reproduces one
-parameter point through the certified engine.
+parameter point through the certified engine. The actual transient model is
+specified in `MODEL.md`.
 
 ## What is here
 
 | path | what it is |
 |---|---|
 | `app/` | the web app (the analytic layer, the interpolated layer and the disclosure layer) |
+| `MODEL.md` | reader-facing model specification: governing equations, adopted baseline parameters, numerical-verification status and limits |
 | `data/envelope.json` | the 38 envelope entries: adopted value, range, class (D documented / X extended), provenance letter (S+ / L / L~ / A), cite |
 | `data/ensemble.json.gz` | 262 compact per-run records: the basis runs and the archived anchors |
 | `data/heldout.json.gz` | 32 HELD-OUT runs, never used for interpolation -- they measure it |
@@ -36,11 +38,13 @@ parameter point through the certified engine.
 
 ## Read the disclaimers before the numbers
 
-* Each envelope entry carries a **provenance letter**. `S+` and `L` mean a
-  primary source or published literature stands behind the value; `L~` a
-  secondary reading; `A` means **assumed -- no measurement**. The letters'
-  counts and fuller wording are in `data/envelope.json`
-  (`provenance_letters`, `no_calibration_statement`).
+* Each envelope entry carries a **provenance letter**. `L` means a verified
+  published value; `L~` an adopted value inside a confirmed published range;
+  `A` means **assumed -- no measurement**. `S+` is the source map's historical
+  label for a value supplied in the co-author consultation, not necessarily a
+  measured site value. The letters' counts and fuller wording are in
+  `data/envelope.json` (`provenance_letters`, `no_calibration_statement`);
+  those stored strings retain the historical term "site datum" for S+.
 * `D` entries are documented in the study; `X` entries are **extended
   ranges** chosen by the authors, not measured.
 * A record's `floor_pct` is that run's own mass-balance resolution floor. A
