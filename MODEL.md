@@ -6,11 +6,11 @@ This document describes the transient one-dimensional water-flow and solute-tran
 
 The model is one vertical column beneath one basin. Depth `z` is positive downward from the top of the placed sludge (m). The three homogeneous layers are:
 
-- sludge (placed sapropel): `0 ≤ z < 0.50 m`;
-- peat (peaty-humic horizon): `0.50 ≤ z < 0.775 m`;
-- sand: `0.775 ≤ z ≤ 1.50 m`.
+- sludge (placed sapropel): `0 ≤ z ≤ 0.50 m`;
+- peat (peaty-humic horizon): `0.50 < z ≤ 0.775 m`;
+- sand: `0.775 < z ≤ 1.50 m`.
 
-The hydraulic properties are piecewise constant in each layer. At a material contact the pressure head `h` and the water flux `q` are continuous, while the volumetric water content `θ` may jump. The bottom `z = 1.50 m` is 1.0 m below the original soil surface. No parameter is fitted to site data.
+The hydraulic properties are piecewise constant in each layer; contact nodes are assigned to the shallower material. At a material contact the pressure head `h` and the water flux `q` are continuous, while the volumetric water content `θ` may jump. The bottom `z = 1.50 m` is 1.0 m below the original soil surface. No parameter is fitted to site data.
 
 ## 2. Water-flow model
 
@@ -128,7 +128,7 @@ What the numerical checks do and do not establish:
 - **Grid refinement (water flux only).** Space and time were refined together at 251, 501 and 1001 nodes (ratio 2). For the median emergent ponded water flux, the observed order is 0.88 (0.8845 unrounded) and the grid-convergence index on the finest level is 0.11% (0.1142% unrounded). Three levels are one fewer than the four spacings required for formal GCI certification; the GCI belongs to the flux and does not transfer to a concentration, an index or a per-metal field. No per-metal discretisation-error estimate exists.
 - **Anchor reproduction.** The adopted point reproduces the archived baseline: `ATMOSPH.IN`, `PROFILE.DAT`, `A_LEVEL.OUT` and the five solute outputs are byte-identical. The remaining numeric columns agree to printed precision; the only differences are run headers/timestamps, one elapsed-time record and 14 uninitialised `Sorb` cells (Ni, Cu at node 251) that no result column uses.
 - **Absolute solute mass-balance gate.** The criterion is `max_t |CncBalT_i(t)| ≤ 10−3 M_col,i(0)` over the printed times (six nonzero times per run), where `M_col,i(0)` is the whole-column initial inventory. Only Pb passes: overshoot factors 0.355 (baseline) and 0.4126 (R=1 control), both at or below the threshold of 1. Cr 3.0251/2.9166, Zn 5.4088/5.7902, Ni 4.7720/5.8508 and Cu 5.6806/6.0385 fail baseline/control. Pb's printed path is non-monotone, so the pass is over printed times only; the other four metals are numerically unconverged and are not interpreted.
-- **Linearity acceptance (not used for inference).** The literal planned criterion fails 29 of 52 scored cells; the coefficient-weighted variant without the printed-precision term also fails. An amended criterion adding an output-rounding term passes all 52 and the 52 scaling controls. The amendment is post hoc and has no prospective acceptance record, so no fit-derived direction, ratio or linearity result is used.
+- **Linearity acceptance (not used for inference).** The literal planned criterion fails 29 of 52 scored cells; the coefficient-weighted variant without the printed-precision term also fails. The criterion amended with a coefficient-weighted mass-balance floor and a printed-precision term passes all 52 and the 52 scaling controls. The amendment is post hoc and has no prospective acceptance record, so no fit-derived direction, ratio or linearity result is used.
 - **Geometry admissibility.** The frozen grid cannot represent every sampled `(sludge, peat)` thickness combination: 32.78% of the 9,821 enumerated 0.005 m lattice points in that box are excluded (6,602, or 67.22%, admissible). Every engine-side fraction is a statement about the admissible subspace (18-axis engine subspace versus the 38-axis sampled envelope), not about the full envelope.
 - **No field validation.** No hydraulic or sorption property of the site was measured; no parameter was calibrated. These are numerical verification checks only, not validation against field concentrations and not a site prediction.
 
