@@ -1,6 +1,6 @@
 # Model specification — HYDRUS-1D transient screening model
 
-This document describes the transient one-dimensional water-flow and solute-transport model behind the archived HYDRUS-1D 4.08 runs in this repository. It is a reader-facing specification of the actual engine model, not a new calibration. The adopted baseline is `config/e1_s0.yaml`; the certified baseline anchor is `runs/anchors/S0/` (config and record). The closed-form advective-flush certificate exposed by the app is a separate analytic screening bound; it is not the transient model described here.
+This document describes the transient one-dimensional water-flow and solute-transport model behind the archived HYDRUS-1D 4.08 runs in this repository. It is a reader-facing specification of the actual engine model, not a new calibration. The adopted baseline is `config/e1_s0.yaml`; the certified baseline anchor is runs/anchors/S0/ (config and record). The closed-form advective-flush certificate exposed by the app is a separate analytic screening bound; it is not the transient model described here.
 
 ## 1. Domain and sign convention
 
@@ -65,7 +65,7 @@ The solid-phase sludge concentration `C0*` and soil background `Cb` (mg kg⁻¹)
 C_i^aq = 10^−6 ρ_b C_i^s / ( θs + ρ_b K_d,i / 1000 )      (kg m⁻³)
 ```
 
-where `C_i^s = C0*_i` in the 0.50 m sludge layer and `C_i^s = Cb,i` in both the peat and sand soil layers. The equivalent in mg L⁻¹ is `10^−3 ρ_b C_i^s / (θs + ρ_b K_d,i/1000)`. The baseline sludge starts from the solid-phase `C0*` values; the R=1 background-sludge control (`runs/anchors/S0_nosludge/`) keeps all hydraulics and sets `C0* = Cb` so that it isolates the source-concentration effect only.
+where `C_i^s = C0*_i` in the 0.50 m sludge layer and `C_i^s = Cb,i` in both the peat and sand soil layers. The equivalent in mg L⁻¹ is `10^−3 ρ_b C_i^s / (θs + ρ_b K_d,i/1000)`. The baseline sludge starts from the solid-phase `C0*` values; the R=1 background-sludge control (runs/anchors/S0_nosludge/) keeps all hydraulics and sets `C0* = Cb` so that it isolates the source-concentration effect only.
 
 At the top (`z = 0`) the solute boundary is a third-type (Cauchy) total-flux condition with clean inflow:
 
@@ -110,7 +110,7 @@ These are the single adopted values of the baseline S0, the values run in the ar
 | Initial pressure head (m) | h(z,0) = z − 1.50 | all layers | — | hydrostatic, flux-free |
 | Initial aqueous concentration (kg m⁻³) | C_i^aq = 10⁻⁶ ρ_b C_i^s/(θs + ρ_b K_d,i/1000) | sludge: C0*; peat and sand: Cb | — | linear-equilibrium back-conversion |
 
-The sampled envelope axes are in `envelope/parameter_envelope.yaml` and `data/envelope.json`; their manuscript table is Table A3. Sand hydraulics are one discrete published sand class (`sand_vg_class`), not five numeric sampled axes, and the engine ensemble fixes the Sand member. Some other baseline values (`ℓ`, initial concentrations, `T_max`, and the domain length) are fixed rather than sampled. The exact 38-axis ranges are reproduced there, not in this table. `q_pond` is the ponded precipitation supply, not the emergent infiltration flux.
+The sampled envelope axes are in `envelope/parameter_envelope.yaml` and data/envelope.json; their manuscript table is Table A3. Sand hydraulics are one discrete published sand class (`sand_vg_class`), not five numeric sampled axes, and the engine ensemble fixes the Sand member. Some other baseline values (`ℓ`, initial concentrations, `T_max`, and the domain length) are fixed rather than sampled. The exact 38-axis ranges are reproduced there, not in this table. `q_pond` is the ponded precipitation supply, not the emergent infiltration flux.
 
 ## 6. Numerical solution and verification status
 
@@ -137,10 +137,10 @@ The full ensemble report is `runs/ENS_robustness_20261002.md`; the grid-converge
 ## 7. Where the model can be inspected
 
 - `config/e1_s0.yaml` — complete adopted baseline configuration, including provenance and solver settings.
-- `envelope/parameter_envelope.yaml` and `data/envelope.json` — the 38 sampled axes, adopted values, ranges, sampling scales and source classes.
+- `envelope/parameter_envelope.yaml` and data/envelope.json — the 38 sampled axes, adopted values, ranges, sampling scales and source classes.
 - `src/e1/` — the model package: configuration loader and checks, grid and initial-condition back-conversion, HYDRUS input writers, parsers and record schema. `src/e1/writers.py` writes `SELECTOR.IN`, `PROFILE.DAT` and `ATMOSPH.IN`; `src/e1/grid.py` builds the grid and initial condition; `src/e1/checks.py` contains the self-validation checks.
-- `scripts/exact_run.py` — run one parameter point through a user-built HYDRUS-1D 4.08; the engine itself is not distributed here (GPL-3.0, see `NOTICE.md`).
-- `runs/anchors/S0/` and `runs/anchors/S0_nosludge/` — config and compact record for the certified baseline and R=1 control runs (engine outputs are not shipped).
+- `scripts/exact_run.py` — run one parameter point through a user-built HYDRUS-1D 4.08; the engine itself is not distributed here (GPL-3.0, see NOTICE.md).
+- runs/anchors/S0/ and runs/anchors/S0_nosludge/ — config and compact record for the certified baseline and R=1 control runs (engine outputs are not shipped).
 - `runs/ENS_robustness_20261002.md` — archive-wide robustness report; `app/` exposes the analytic layer and the archived records.
 
 `README.md` gives the engine build and exact-run commands. No files outside this model-only tree were used to produce this document.
